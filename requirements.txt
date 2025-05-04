@@ -1,0 +1,12 @@
+web3==6.11.1
+flask==3.0.0
+python-dotenv==1.0.0
+pytest==7.4.3
+eth-account==0.10.0
+eth-typing==4.0.0
+eth-utils==2.3.1
+eth-brownie==1.19.3
+py-solc-x==1.1.1
+brownie==1.19.3
+circomlib==0.1.0
+snarkjs==0.7.0 
