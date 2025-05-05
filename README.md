@@ -1,5 +1,8 @@
 # On-Chain Voting System with Zero-Knowledge Proofs
 
+## Demo Video
+[![ZKP Voting Demo Video](https://img.youtube.com/vi/C0251_z7eds/0.jpg)](https://www.youtube.com/watch?v=C0251_z7eds)
+
 ## Overview
 This project implements a secure on-chain voting system using Zero-Knowledge Proofs (ZKP) to ensure voter privacy and system integrity. The system allows voters to cast votes anonymously while maintaining the ability to verify the validity of each vote without revealing the voter's identity.
 
