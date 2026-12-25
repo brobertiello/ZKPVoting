@@ -8,7 +8,7 @@
   {% include "_election_head.html" %}
 
   <div class="columns" id="columns" hidden>
-    <main>
+    <div>
       <!-- Phase 1: registration -->
       <section class="sheet" id="view-registration" hidden>
         <div class="band">
@@ -22,9 +22,9 @@
           </li>
           <li class="task" id="task-key">
             <h3>Create a voting key</h3>
-            <p id="key-line">A random secret, generated and kept in this browser. Only its hash, the commitment, is published.</p>
+            <p id="key-line">A random secret, generated and kept in this browser. Only its hash, the commitment, is published. Download a copy: a wallet can register once, so a lost key means no ballot.</p>
             <dl class="kv" id="key-details" hidden>
-              <dt>Secret</dt>
+              <dt>Voting key</dt>
               <dd id="key-secret"></dd>
               <dt>Commitment</dt>
               <dd class="mono" id="key-commitment"></dd>
@@ -41,6 +41,7 @@
             <div class="btn-row">
               <button class="btn" type="button" id="register">Register commitment</button>
             </div>
+            <p class="small gap-top" id="next-registrant" hidden>To register another voter, switch accounts with the wallet button at the top right. When everyone is registered, open voting from the <a href="/admin">Admin page</a>.</p>
           </li>
         </ol>
       </section>
@@ -49,8 +50,8 @@
       <div id="view-voting" hidden>
         <section class="sheet">
           <div class="band">
-            <h2 id="contest-title"></h2>
-            <p>Vote for one. Fill in the oval next to your choice.</p>
+            <h2 id="contest-title">Vote for one</h2>
+            <p>Fill in the oval next to your choice.</p>
           </div>
           <form id="ballot-form">
             <div class="choices" id="choices" role="radiogroup" aria-labelledby="contest-title"></div>
@@ -59,19 +60,24 @@
                 <label for="key-select">Voting key</label>
                 <p class="hint">The key you registered with. It signs nothing and is never sent anywhere; it is the private input to the proof.</p>
                 <div class="btn-row">
-                  <select class="select" id="key-select" style="flex: 1; min-width: 14rem"></select>
-                  <button class="btn btn-quiet btn-small" type="button" data-import>Import key file</button>
+                  <select class="select grow" id="key-select"></select>
+                  <button class="btn btn-quiet" type="button" data-import>Import key file</button>
                 </div>
               </div>
               <p class="note" id="key-note" hidden></p>
-              <div class="btn-row">
+              <div class="btn-row" id="cast-row">
                 <button class="btn" type="submit" id="cast">Prove and cast ballot</button>
-                <span class="small muted" style="flex: 1; min-width: 14rem">No wallet needed. A relayer submits the ballot, so no address of yours is attached to it.</span>
+                <span class="small muted grow">No wallet needed. A relayer submits the ballot, so no address of yours is attached to it.</span>
+              </div>
+              <div class="btn-row" id="next-row" hidden>
+                <button class="btn btn-quiet" type="button" id="next-voter">Vote with the next key</button>
+                <span class="small muted grow" id="next-line"></span>
               </div>
             </div>
           </form>
           <div class="sheet-body" id="proof-panel" hidden>
-            <h3>What your browser is doing</h3>
+            <h3 id="proof-title">What your browser is doing</h3>
+            <p class="visually-hidden" role="status" id="proof-status"></p>
             <ol class="prooflog" id="prooflog">
               <li data-step="roll"><span>Fetch the voter roll<span class="detail"></span></span><span class="time"></span></li>
               <li data-step="tree"><span>Rebuild the Merkle tree and compare its root with the contract's<span class="detail"></span></span><span class="time"></span></li>
@@ -82,11 +88,11 @@
           </div>
         </section>
 
-        <section class="stub" id="receipt" hidden aria-live="polite">
+        <section class="stub" id="receipt" hidden>
           <h3>Ballot recorded</h3>
-          <p class="small muted" style="max-width: 60ch">This is everything the chain stored for your ballot. The nullifier marks your key as used; it cannot be traced back to your registration.</p>
-          <dl class="kv" id="receipt-details" style="margin-top: 1rem"></dl>
-          <p class="small" style="margin-top: 1rem"><a id="receipt-link" href="/record">Find this ballot in the public record</a></p>
+          <p class="small muted measure">This is what the chain shows for your ballot, along with the proof. The nullifier marks your key as used; it cannot be traced back to your registration.</p>
+          <dl class="kv gap-top" id="receipt-details"></dl>
+          <p class="small gap-top"><a id="receipt-link" href="/record">Find this ballot in the public record</a></p>
         </section>
       </div>
 
@@ -104,11 +110,11 @@
           <a href="/record">Inspect the public record</a>
         </div>
       </section>
-    </main>
+    </div>
 
-    <aside class="stack" style="--gap: 1.5rem">
+    <aside class="stack stack-lg">
       <section class="sheet" id="tally-sheet" hidden>
-        <div class="band">
+        <div class="band band-quiet">
           <h2>Live tally</h2>
           <p>Read from the contract. Choices are public; who made them is not.</p>
         </div>
@@ -118,7 +124,7 @@
       </section>
 
       <section class="sheet disclosure">
-        <div class="band">
+        <div class="band band-quiet">
           <h2>What the chain learns about you</h2>
         </div>
         <div class="sheet-body">
@@ -126,8 +132,13 @@
           <ul id="private-list"></ul>
         </div>
         <div class="sheet-body">
-          <h3>Published on-chain</h3>
-          <ul id="public-list"></ul>
+          <h3>Public, on the voter roll</h3>
+          <ul id="roll-list"></ul>
+        </div>
+        <p class="unlinked">Nothing on-chain joins the entry above to the one below. You see both only because this browser holds your key.</p>
+        <div class="sheet-body">
+          <h3>Public, in the ballot box</h3>
+          <ul id="box-list"></ul>
         </div>
       </section>
     </aside>

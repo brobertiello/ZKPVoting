@@ -5,7 +5,7 @@
 <div class="wrap">
   {% include "_election_head.html" %}
 
-  <div id="record" class="stack" style="--gap: 1.5rem; padding-bottom: 4rem" hidden>
+  <div id="record" class="stack stack-lg page-end" hidden>
     <section class="sheet">
       <div class="band">
         <h2>Two public lists, and nothing that joins them</h2>
@@ -18,11 +18,11 @@
           <button class="btn btn-quiet" type="button" id="check-root">Recompute the roll's root in this browser</button>
           <span class="small" id="root-result" aria-live="polite"></span>
         </div>
-        <p class="small muted" style="margin-top: 0.6rem; max-width: 68ch">Hashes the commitments below into a Merkle tree and compares the result with the root the contract verifies proofs against. Anyone can run this check; it needs no trust in the election office.</p>
+        <p class="small muted measure gap-top-sm">Hashes the commitments below into a Merkle tree and compares the result with the root the contract verifies proofs against. This page reads both through the election office's server; anyone can repeat the check against their own node.</p>
       </div>
     </section>
 
-    <div class="columns columns-even" style="padding-bottom: 0">
+    <div class="columns columns-even columns-flush">
       <section class="sheet">
         <div class="band">
           <h2>Voter roll</h2>

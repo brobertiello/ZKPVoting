@@ -34,7 +34,7 @@
   --band: #e4e7eb;
   --ink: #15181c;
   --ink-2: #454d57;
-  --ink-3: #6d7580;
+  --ink-3: #5b636d;
   --rule: #c3c8cf;
   --rule-soft: #e1e4e8;
   --flag: #ffd84a;
@@ -46,7 +46,7 @@
   --sans: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
-  --step--1: 0.8125rem;
+  --step--1: 0.875rem;
   --step-0: 1rem;
   --step-1: 1.125rem;
   --step-2: 1.375rem;
@@ -117,7 +117,7 @@ textarea {
 
 .mono {
   font-family: var(--mono);
-  font-size: 0.9em;
+  font-size: 0.95em;
   overflow-wrap: anywhere;
 }
 
@@ -134,9 +134,59 @@ textarea {
   margin-inline: auto;
 }
 
-/* Vertical rhythm between visible siblings (a hidden first child adds no gap). */
-.stack > :not([hidden]) ~ :not([hidden]) {
+/* Vertical rhythm between visible siblings (a hidden first child adds no gap).
+   :where() keeps the specificity at one class, so a child can set its own margin. */
+.stack > :where(:not([hidden]) ~ :not([hidden])) {
   margin-top: var(--gap, 1rem);
+}
+
+.stack-md {
+  --gap: 1.25rem;
+}
+
+.stack-lg {
+  --gap: 1.5rem;
+}
+
+.grow {
+  flex: 1;
+  min-width: 14rem;
+}
+
+.measure {
+  max-width: 62ch;
+}
+
+.gap-top {
+  margin-top: 1rem;
+}
+
+.gap-top-sm {
+  margin-top: 0.5rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--gutter);
+  top: -4rem;
+  z-index: 60;
+  padding: 0.5rem 0.9rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 650;
+}
+
+.skip-link:focus {
+  top: 0.5rem;
 }
 
 /* --- Top bar ------------------------------------------------------------ */
@@ -148,8 +198,8 @@ textarea {
 
 .topbar .wrap {
   display: flex;
-  align-items: center;
-  gap: 1.5rem;
+  align-items: stretch;
+  gap: 0 1.5rem;
   min-height: 3.5rem;
   flex-wrap: wrap;
 }
@@ -161,6 +211,7 @@ textarea {
   font-weight: 750;
   letter-spacing: -0.01em;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 /* A filled ballot oval. */
@@ -172,36 +223,69 @@ textarea {
   background: var(--ink);
 }
 
+/* Links fill the bar's height, so the current page's rule sits on its bottom edge. */
 .nav {
   display: flex;
   gap: 0.25rem;
   flex: 1;
-  flex-wrap: wrap;
 }
 
 .nav a {
-  padding: 0.35rem 0.7rem;
-  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  padding: 0 0.7rem;
   color: var(--ink-2);
   text-decoration: none;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .nav a:hover {
-  background: var(--desk);
   color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--rule);
 }
 
 .nav a[aria-current="page"] {
   color: var(--ink);
   box-shadow: inset 0 -3px 0 var(--ink);
-  border-radius: 0;
+}
+
+/* Phones: brand and wallet on the first row, the links on a row of their own. */
+@media (max-width: 37rem) {
+  .topbar .wrap {
+    min-height: 0;
+    padding-top: 0.4rem;
+  }
+
+  .brand {
+    min-height: 2.5rem;
+  }
+
+  .topbar .wallet {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .nav {
+    order: 3;
+    flex: none;
+    width: calc(100% + 0.8rem);
+    margin-inline: -0.4rem;
+    gap: 0;
+    justify-content: space-between;
+  }
+
+  .nav a {
+    padding: 0.6rem 0.4rem;
+    font-size: var(--step--1);
+  }
 }
 
 /* --- Wallet menu -------------------------------------------------------- */
 
 .wallet {
   position: relative;
+  align-self: center;
 }
 
 .wallet > summary {
@@ -219,6 +303,7 @@ textarea {
   top: calc(100% + 0.4rem);
   z-index: 20;
   width: 19rem;
+  max-width: calc(100vw - 2 * var(--gutter));
   padding: 0.5rem;
   background: var(--paper);
   border: 1px solid var(--ink);
@@ -226,7 +311,7 @@ textarea {
   box-shadow: 4px 4px 0 rgba(21, 24, 28, 0.12);
 }
 
-.wallet-menu h3 {
+.wallet-heading {
   padding: 0.4rem 0.5rem 0.2rem;
   font-size: var(--step--1);
   font-weight: 600;
@@ -250,12 +335,16 @@ textarea {
   background: var(--desk);
 }
 
-.wallet-menu button[aria-pressed="true"] {
+.wallet-menu button[aria-current="true"] {
   background: var(--ink);
   color: var(--paper);
 }
 
-.wallet-menu p {
+.wallet-menu button[aria-current="true"] .muted {
+  color: var(--rule);
+}
+
+.wallet-empty {
   padding: 0.4rem 0.5rem;
 }
 
@@ -288,9 +377,14 @@ textarea {
   cursor: not-allowed;
 }
 
+/* A lighter outline, padded by the pixel it gives up so heights still match .btn. */
 .btn-quiet {
+  padding: calc(0.6rem + 1px) calc(1.1rem + 1px);
+  border-width: 1px;
+  border-color: var(--ink-3);
   background: var(--paper);
   color: var(--ink);
+  font-weight: 600;
 }
 
 .btn-quiet:hover:not(:disabled) {
@@ -298,9 +392,12 @@ textarea {
 }
 
 .btn-danger {
+  padding: calc(0.6rem + 1px) calc(1.1rem + 1px);
+  border-width: 1px;
   background: var(--paper);
   border-color: var(--bad);
   color: var(--bad);
+  font-weight: 600;
 }
 
 .btn-danger:hover:not(:disabled) {
@@ -352,6 +449,10 @@ textarea {
   resize: vertical;
 }
 
+.textarea-short {
+  min-height: 4.5rem;
+}
+
 .input:focus-visible,
 .textarea:focus-visible,
 .select:focus-visible {
@@ -370,6 +471,12 @@ textarea {
   line-height: 1.15;
   letter-spacing: -0.02em;
   text-wrap: balance;
+}
+
+.intro {
+  max-width: 62ch;
+  margin-top: 0.5rem;
+  color: var(--ink-2);
 }
 
 .facts {
@@ -395,6 +502,21 @@ textarea {
 
 .facts dd.mono {
   font-weight: 500;
+}
+
+/* A value that copies itself in full when pressed. */
+.copy {
+  padding: 0.15rem 0;
+  border: 0;
+  background: none;
+  font-weight: inherit;
+  text-decoration: underline dotted var(--ink-3);
+  text-underline-offset: 0.25em;
+  cursor: copy;
+}
+
+.copy:hover {
+  text-decoration-style: solid;
 }
 
 /* The three phases are a real sequence, so they are numbered. */
@@ -479,8 +601,22 @@ textarea {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.columns-flush {
+  padding-bottom: 0;
+}
+
+.page-end {
+  padding-bottom: 4rem;
+}
+
 @media (max-width: 56rem) {
-  .columns,
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Two tables side by side need more room than a main column and a sidebar. */
+@media (max-width: 66rem) {
   .columns-even {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -507,8 +643,25 @@ textarea {
 }
 
 .band p {
+  margin-top: 0.2rem;
   color: var(--ink-2);
   font-size: var(--step--1);
+}
+
+/* Supporting panels get a plain heading, so the contest band stays the main event. */
+.band-quiet {
+  padding: 1rem 1.25rem 0;
+  border-top: 0;
+  background: none;
+}
+
+.band-quiet h2 {
+  font-size: var(--step-0);
+}
+
+.band-quiet + .sheet-body,
+.band-quiet + div > .sheet-body:first-child {
+  padding-top: 0.75rem;
 }
 
 .sheet-body {
@@ -631,8 +784,16 @@ textarea {
   outline-offset: 3px;
 }
 
-.choices input:disabled ~ * {
+/* A closed ballot fades, except the mark that was made on it. */
+.choices input:disabled:not(:checked) ~ * {
   opacity: 0.55;
+}
+
+@media (forced-colors: active) {
+  .choices input:checked + .oval {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
 }
 
 .choices label:has(input:disabled) {
@@ -672,7 +833,7 @@ textarea {
 
 .reveal {
   margin-left: 0.5rem;
-  padding: 0;
+  padding: 0.25rem 0;
   border: 0;
   background: none;
   color: var(--ink-2);
@@ -698,13 +859,21 @@ textarea {
   border-top: 1px dotted var(--rule);
 }
 
+/* Same marker as the registration steps: an open ring, then an inked tick. */
 .prooflog li::before {
   content: "";
-  width: 0.7rem;
-  height: 0.7rem;
+  display: grid;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.15rem;
   border: 2px solid var(--rule);
   border-radius: 50%;
-  align-self: center;
+  color: var(--paper);
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1;
+  align-self: start;
 }
 
 .prooflog li[data-state="active"] {
@@ -722,8 +891,9 @@ textarea {
 }
 
 .prooflog li[data-state="done"]::before {
-  border-color: var(--ok);
-  background: var(--ok);
+  content: "\2713";
+  border-color: var(--ink);
+  background: var(--ink);
 }
 
 .prooflog li[data-state="failed"] {
@@ -731,9 +901,9 @@ textarea {
 }
 
 .prooflog li[data-state="failed"]::before {
+  content: "\2715";
   border-color: var(--bad);
   background: var(--bad);
-  border-radius: 0;
 }
 
 .prooflog .detail {
@@ -762,13 +932,17 @@ textarea {
 
 /* --- Receipt stub ------------------------------------------------------- */
 
+/* Attached to the ballot above it along a perforation, like a tear-off stub. */
 .stub {
   position: relative;
-  margin-top: 1.5rem;
   padding: 1.25rem;
   border: 1px solid var(--rule);
   border-top: 2px dashed var(--ink-3);
   background: var(--paper);
+}
+
+.sheet:has(+ .stub:not([hidden])) {
+  border-bottom: 0;
 }
 
 /* Half-circles punched at each end of the perforation. */
@@ -776,19 +950,22 @@ textarea {
 .stub::after {
   content: "";
   position: absolute;
-  top: -0.55rem;
+  top: calc(-0.5rem - 1px);
   width: 1rem;
   height: 1rem;
+  border: 1px solid var(--rule);
   border-radius: 50%;
   background: var(--desk);
 }
 
 .stub::before {
-  left: -0.55rem;
+  left: calc(-0.5rem - 1px);
+  clip-path: inset(0 0 0 50%);
 }
 
 .stub::after {
-  right: -0.55rem;
+  right: calc(-0.5rem - 1px);
+  clip-path: inset(0 50% 0 0);
 }
 
 .stub h3 {
@@ -830,18 +1007,18 @@ textarea {
   color: var(--ink-2);
 }
 
+.tag-ink {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
 .note {
   padding: 0.75rem 1rem;
   border-left: 4px solid var(--ink-3);
   background: var(--desk);
   color: var(--ink-2);
   font-size: var(--step--1);
-}
-
-.note-bad {
-  border-color: var(--bad);
-  background: var(--bad-bg);
-  color: var(--bad);
 }
 
 .note-ok {
@@ -856,7 +1033,7 @@ textarea {
   border-top: 4px solid var(--ink);
 }
 
-.empty h2 {
+.empty h1 {
   font-size: var(--step-2);
   font-weight: 750;
 }
@@ -867,7 +1044,7 @@ textarea {
   color: var(--ink-2);
 }
 
-.empty .btn {
+.empty .btn-row {
   margin-top: 1.25rem;
 }
 
@@ -883,6 +1060,14 @@ code {
 
 .tally li {
   padding: 0.7rem 0;
+}
+
+.tally li:first-child {
+  padding-top: 0;
+}
+
+.tally li:last-child {
+  padding-bottom: 0;
 }
 
 .tally li + li {
@@ -932,17 +1117,33 @@ code {
 /* --- Private / public ledger ------------------------------------------- */
 
 .disclosure h3 {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.5rem;
   margin-bottom: 0.5rem;
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  font-weight: 650;
 }
 
 .disclosure li {
   padding: 0.5rem 0;
   border-top: 1px solid var(--rule-soft);
   font-size: var(--step--1);
+}
+
+.disclosure li:last-child {
+  padding-bottom: 0;
+}
+
+/* The gap between the two public lists: a perforation, with nothing across it. */
+.unlinked {
+  padding: 0.6rem 1.25rem;
+  border-block: 2px dashed var(--ink-3);
+  background: var(--desk);
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
+
+.unlinked + .sheet-body {
+  border-top: 0;
 }
 
 .disclosure li > span:first-child {
@@ -953,17 +1154,17 @@ code {
 .disclosure .value {
   display: block;
   margin-top: 0.1rem;
-  font-family: var(--mono);
-  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+
+/* Shortened values break between words, never inside themselves. */
+.disclosure .value .mono {
+  white-space: nowrap;
 }
 
 .disclosure .value.pending {
   color: var(--ink-3);
-  font-family: var(--sans);
-}
-
-.disclosure .value.plain {
-  font-family: var(--sans);
+  font-weight: 400;
 }
 
 /* --- Tables ------------------------------------------------------------- */
@@ -980,10 +1181,21 @@ code {
 
 .table th,
 .table td {
-  padding: 0.55rem 1.25rem;
+  padding: 0.55rem 0.6rem;
   text-align: left;
   vertical-align: baseline;
   white-space: nowrap;
+}
+
+/* Outer cells line up with the sheet's own padding. */
+.table th:first-child,
+.table td:first-child {
+  padding-left: 1.25rem;
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: 1.25rem;
 }
 
 .table th {
@@ -1010,6 +1222,11 @@ code {
 
 .table .wrap-ok {
   white-space: normal;
+}
+
+/* The ballot a receipt points at, marked the way a highlighter would. */
+.table tr.is-yours td {
+  background: #fff3c2;
 }
 
 /* --- Admin form bits ---------------------------------------------------- */
@@ -1045,6 +1262,10 @@ code {
 }
 
 .toast {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
   padding: 0.75rem 1rem;
   border: 1px solid var(--ink);
   border-left-width: 6px;
@@ -1062,18 +1283,66 @@ code {
   border-color: var(--ok);
 }
 
+.toast button {
+  flex: none;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+/* --- Confirmation dialog ------------------------------------------------- */
+
+.dialog {
+  width: min(28rem, 100% - 2rem);
+  padding: 1.5rem;
+  border: 1px solid var(--ink);
+  border-top: 4px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.dialog::backdrop {
+  background: rgba(21, 24, 28, 0.45);
+}
+
+.dialog h2 {
+  font-size: var(--step-1);
+  font-weight: 750;
+}
+
+.dialog p {
+  margin-top: 0.5rem;
+  color: var(--ink-2);
+}
+
+.dialog .btn-row {
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+}
+
 /* --- Explainer page ----------------------------------------------------- */
 
+/* One long sheet of paper, centred on the desk like the other pages' sheets. */
 .article {
-  padding-block: 2.5rem 4rem;
+  padding-block: 2rem 4rem;
+}
+
+.article-sheet {
+  max-width: 58rem;
+  margin-inline: auto;
+  padding: clamp(1.25rem, 5vw, 3.5rem);
 }
 
 .article h1 {
-  max-width: 22ch;
-  font-size: clamp(2rem, 5vw, 2.75rem);
+  max-width: 24ch;
+  font-size: clamp(1.75rem, 4.5vw, 2.25rem);
   font-weight: 780;
-  line-height: 1.08;
-  letter-spacing: -0.025em;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
 .article .lede {
@@ -1112,8 +1381,7 @@ code {
 }
 
 .diagram {
-  margin-top: 1.25rem;
-  padding: 1.25rem;
+  margin-top: 1.5rem;
   overflow-x: auto;
 }
 
@@ -1125,13 +1393,18 @@ code {
   font-family: var(--sans);
 }
 
+.diagram .m {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
 .listing {
   margin-top: 1rem;
   padding: 1rem 1.25rem;
   overflow-x: auto;
   border: 1px solid var(--rule);
   border-left: 4px solid var(--ink);
-  background: var(--paper);
+  background: #f6f7f9;
   font-family: var(--mono);
   font-size: var(--step--1);
   line-height: 1.65;
@@ -1141,8 +1414,10 @@ code {
   color: var(--ink-3);
 }
 
+/* --- Footer -------------------------------------------------------------- */
+
 .footer {
-  padding: 1.5rem 0 2.5rem;
+  padding: 1.25rem 0 2rem;
   border-top: 1px solid var(--rule);
   color: var(--ink-3);
   font-size: var(--step--1);

@@ -6,14 +6,14 @@
   {% include "_election_head.html" %}
 
   <div class="columns" id="columns" hidden>
-    <main class="stack" style="--gap: 1.5rem">
+    <div class="stack stack-lg">
       <!-- Shown when there is no election, or the last one has closed -->
       <section class="sheet" id="create" hidden>
         <div class="band">
           <h2>Set up an election</h2>
           <p>Deploys three contracts: the Poseidon hasher, the proof verifier, and the election itself.</p>
         </div>
-        <form class="sheet-body stack" id="create-form" style="--gap: 1.25rem">
+        <form class="sheet-body stack stack-md" id="create-form">
           <div class="field">
             <label for="title">Title</label>
             <input class="input" id="title" required maxlength="120" placeholder="Student Council President">
@@ -29,7 +29,7 @@
             <label for="voters">Eligible voters</label>
             <p class="hint">One wallet address per line. Only these addresses can put a commitment on the voter roll. More can be added until voting opens.</p>
             <textarea class="textarea" id="voters" spellcheck="false" placeholder="0x…"></textarea>
-            <button class="btn btn-quiet btn-small" type="button" data-fill-accounts="voters" style="margin-top: 0.5rem" hidden>Use the local test accounts</button>
+            <button class="btn btn-quiet btn-small gap-top-sm" type="button" data-fill-accounts="voters" hidden>Use the local test accounts</button>
           </div>
 
           <div class="btn-row">
@@ -63,7 +63,7 @@
 
       <section class="sheet" id="roll" hidden>
         <div class="band">
-          <h2>Voter roll</h2>
+          <h2>Eligible voters</h2>
           <p id="roll-summary"></p>
         </div>
         <div class="table-scroll">
@@ -76,31 +76,32 @@
         </div>
         <form class="sheet-body stack" id="add-voters-form" hidden>
           <div class="field">
-            <label for="more-voters">Add eligible voters</label>
-            <textarea class="textarea" id="more-voters" spellcheck="false" placeholder="0x…" style="min-height: 4.5rem"></textarea>
+            <label for="more-voters">More addresses</label>
+            <p class="hint">One wallet address per line. They can register until voting opens.</p>
+            <textarea class="textarea textarea-short" id="more-voters" spellcheck="false" placeholder="0x…"></textarea>
           </div>
           <div class="btn-row">
-            <button class="btn btn-quiet" type="submit">Add to the roll</button>
+            <button class="btn btn-quiet" type="submit">Add eligible voters</button>
             <button class="btn btn-quiet btn-small" type="button" data-fill-accounts="more-voters" hidden>Use the local test accounts</button>
           </div>
         </form>
       </section>
-    </main>
+    </div>
 
-    <aside class="stack" style="--gap: 1.5rem">
+    <aside class="stack stack-lg">
       <section class="sheet">
-        <div class="band">
+        <div class="band band-quiet">
           <h2>Operator account</h2>
         </div>
         <div class="sheet-body stack small">
-          <p class="mono" id="operator"></p>
-          <p class="muted">This server holds the operator key. It deploys elections, manages the voter roll, moves the election between phases, and relays ballots so voters never send one from their own address.</p>
-          <p class="muted">It cannot read, change, or forge a ballot: the contract accepts a vote only with a valid proof, and the choice is part of what the proof covers.</p>
+          <p><button class="copy mono" type="button" id="operator"></button></p>
+          <p class="muted">This server holds the operator key, and in this demo the one account is both election office and relayer. It deploys elections, decides who is eligible, moves the election between phases, and relays ballots so voters never send one from their own address.</p>
+          <p class="muted">As relayer it sees each choice, but the proof does not say whose it is. It cannot change a choice, because the choice is part of what the proof covers. It could refuse to relay a ballot, or make addresses it controls eligible.</p>
         </div>
       </section>
 
       <section class="sheet" id="archive" hidden>
-        <div class="band">
+        <div class="band band-quiet">
           <h2>Past elections</h2>
           <p>Final tallies saved when each election closed.</p>
         </div>

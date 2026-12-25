@@ -60,22 +60,34 @@ def archive_results(address, candidates, registered, total_votes):
     """Record the final tally of an election when the operator closes it."""
     results = {"candidates": candidates, "registered": registered, "totalVotes": total_votes}
     with closing(_connect()) as conn, conn:
+        # Match the newest row only: a restarted development chain hands out the
+        # same contract addresses again, and older tallies must not be overwritten.
         conn.execute(
-            "UPDATE elections SET ended_at = ?, results = ? WHERE address = ?",
+            "UPDATE elections SET ended_at = ?, results = ? WHERE id = "
+            "(SELECT id FROM elections WHERE address = ? ORDER BY id DESC LIMIT 1)",
             (_now(), json.dumps(results), address),
         )
 
 
 def archived_elections():
+    """Closed elections, newest first. `current` marks the one the app still shows."""
     with closing(_connect()) as conn:
         rows = conn.execute(
             "SELECT * FROM elections WHERE ended_at IS NOT NULL ORDER BY id DESC"
         ).fetchall()
-    return [{**dict(row), "results": json.loads(row["results"])} for row in rows]
+        newest = conn.execute("SELECT MAX(id) FROM elections").fetchone()[0]
+    return [
+        {**dict(row), "results": json.loads(row["results"]), "current": row["id"] == newest}
+        for row in rows
+    ]
 
 
 def delete_archived(election_id):
+    """Forget a past election's saved tally. The newest election is the one every
+    page shows, so it can only be removed once another has replaced it."""
     with closing(_connect()) as conn, conn:
         conn.execute(
-            "DELETE FROM elections WHERE id = ? AND ended_at IS NOT NULL", (election_id,)
+            "DELETE FROM elections WHERE id = ? AND ended_at IS NOT NULL "
+            "AND id <> (SELECT MAX(id) FROM elections)",
+            (election_id,),
         )

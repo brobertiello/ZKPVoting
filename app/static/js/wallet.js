@@ -14,9 +14,24 @@ const Wallet = (() => {
   const listeners = [];
   let current = null; // { kind: "injected" | "test", address, signer }
   let testAccounts = [];
+  let visible = true;
 
   const get = () => current;
   const onChange = (listener) => listeners.push(listener);
+
+  /* "Account 3" for one of the local test accounts, so the same voter reads the
+     same on every page; null for any other address. */
+  function nameOf(address) {
+    const index = testAccounts.findIndex((a) => a.toLowerCase() === address?.toLowerCase());
+    return index === -1 ? null : `Account ${index + 1}`;
+  }
+
+  /* The wallet is only needed to register, so pages hide the control after that. */
+  function setVisible(next) {
+    visible = next;
+    const host = UI.$("#wallet");
+    if (host && (!next || host.childElementCount)) host.hidden = !next;
+  }
 
   function set(next) {
     current = next;
@@ -66,11 +81,14 @@ const Wallet = (() => {
     if (!host) return;
     const { el, short } = UI;
 
-    const summary = el("summary", {
-      className: current ? "btn btn-quiet" : "btn",
-      textContent: current ? short(current.address) : "Connect wallet",
-    });
-    if (current) summary.title = current.address;
+    const hadFocus = host.contains(document.activeElement);
+    const summary = el("summary", { className: current ? "btn btn-quiet btn-small" : "btn" });
+    if (current) {
+      const name = nameOf(current.address);
+      summary.append(name ? `${name} ` : "", UI.mono(current.address));
+    } else {
+      summary.textContent = "Connect wallet";
+    }
 
     const menu = el("div", { className: "wallet-menu" });
     const choose = (action) => async () => {
@@ -84,22 +102,22 @@ const Wallet = (() => {
 
     if (window.ethereum) {
       menu.append(
-        el("h3", { textContent: "Browser wallet" }),
+        el("p", { className: "wallet-heading", textContent: "Browser wallet" }),
         el("button", {
           type: "button",
           onclick: choose(() => connectInjected()),
-          attrs: { "aria-pressed": String(current?.kind === "injected") },
+          attrs: current?.kind === "injected" ? { "aria-current": "true" } : {},
         }, "MetaMask or compatible"),
       );
     }
 
     if (testAccounts.length) {
-      menu.append(el("h3", { textContent: "Local test accounts" }));
+      menu.append(el("p", { className: "wallet-heading", textContent: "Local test accounts" }));
       testAccounts.forEach((address, index) => {
         menu.append(el("button", {
           type: "button",
           onclick: choose(() => connectTest(address)),
-          attrs: { "aria-pressed": String(current?.address === address) },
+          attrs: current?.address === address ? { "aria-current": "true" } : {},
         },
         el("span", { textContent: `Account ${index + 1}` }),
         el("span", { className: "mono muted", textContent: short(address) })));
@@ -108,7 +126,7 @@ const Wallet = (() => {
 
     if (!window.ethereum && !testAccounts.length) {
       menu.append(el("p", {
-        className: "small muted",
+        className: "wallet-empty small muted",
         textContent: "No wallet found. Install MetaMask, or run the app against a local development chain to use its test accounts.",
       }));
     }
@@ -118,7 +136,8 @@ const Wallet = (() => {
     }
 
     host.replaceChildren(summary, menu);
-    host.hidden = false;
+    host.hidden = !visible;
+    if (hadFocus) summary.focus(); // the old summary was just replaced
   }
 
   async function init() {
@@ -148,11 +167,20 @@ const Wallet = (() => {
       if (current?.kind === "injected") connectInjected({ silent: true }).catch(() => set(null));
     });
 
+    // Close the menu on a click elsewhere, on Escape, and when focus moves on.
+    const host = UI.$("#wallet");
     document.addEventListener("click", (event) => {
-      const host = UI.$("#wallet");
       if (host.open && !host.contains(event.target)) host.open = false;
+    });
+    host.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !host.open) return;
+      host.open = false;
+      host.querySelector("summary").focus();
+    });
+    host.addEventListener("focusout", (event) => {
+      if (host.open && event.relatedTarget && !host.contains(event.relatedTarget)) host.open = false;
     });
   }
 
-  return { init, get, onChange };
+  return { init, get, onChange, nameOf, setVisible };
 })();

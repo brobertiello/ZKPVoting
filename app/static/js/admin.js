@@ -7,6 +7,7 @@
 
   let election = null;
   let overview = { operator: null, archive: [], nodeAccounts: [] };
+  let lastRender = null; // what the page was last drawn from; see refresh()
 
   const PHASE_COPY = {
     registration: {
@@ -15,6 +16,11 @@
       action: "Close registration and open voting",
       endpoint: "/api/admin/start",
       done: "Voting is open.",
+      confirm: {
+        title: "Close registration and open voting?",
+        text: "Nobody else will be able to register, and the voter roll is frozen. This cannot be undone.",
+        action: "Open voting",
+      },
     },
     voting: {
       title: "Voting is open",
@@ -22,6 +28,11 @@
       action: "Close the election",
       endpoint: "/api/admin/end",
       done: "Election closed. The result is saved under past elections.",
+      confirm: {
+        title: "Close the election?",
+        text: "No more ballots will be accepted and the tally becomes final. It cannot be reopened.",
+        action: "Close the election",
+      },
     },
   };
 
@@ -48,9 +59,7 @@
 
   async function createElection(event) {
     event.preventDefault();
-    const button = $("#deploy");
-    await UI.run(button, async () => {
-      button.textContent = "Deploying contracts";
+    await UI.run($("#deploy"), async () => {
       await api("/api/admin/election", {
         method: "POST",
         body: {
@@ -61,19 +70,23 @@
       });
       toast("Election deployed. Registration is open.", "success");
       $("#create-form").reset();
-      await refresh();
-    });
+    }, "Deploying contracts");
+    await refresh();
   }
 
   // --- election in progress --------------------------------------------------
 
+  /* Both phase changes are one-way, so each asks first. The copy is fixed before
+     the dialog opens: the button always does what its label said when pressed. */
   async function advance(event) {
+    const button = event.currentTarget;
     const copy = PHASE_COPY[election.phase];
-    await UI.run(event.currentTarget, async () => {
+    if (!(await UI.confirm(copy.confirm))) return;
+    await UI.run(button, async () => {
       await api(copy.endpoint, { method: "POST" });
       toast(copy.done, "success");
-      await refresh();
     });
+    await refresh();
   }
 
   async function addVoters(event) {
@@ -84,10 +97,16 @@
         method: "POST",
         body: { voters: parseLines($("#more-voters").value) },
       });
-      toast(`${added.length} ${added.length === 1 ? "address" : "addresses"} added to the roll.`, "success");
+      toast(`${added.length} ${added.length === 1 ? "address" : "addresses"} can now register.`, "success");
       $("#more-voters").value = "";
-      await refresh();
     });
+    await refresh();
+  }
+
+  /* Local test accounts are numbered the way the wallet menu numbers them. */
+  function accountName(address) {
+    const index = overview.nodeAccounts.filter((a) => a !== overview.operator).indexOf(address);
+    return index >= 0 && index < 8 ? `Account ${index + 1}` : null;
   }
 
   function renderRoll(record) {
@@ -99,12 +118,13 @@
       ...(eligible.length
         ? eligible.map((address) => {
             const entry = registered.get(address);
+            const name = accountName(address);
             return el("tr", {},
-              el("td", {}, UI.mono(address, short(address, 10, 8))),
-              el("td", {}, el("span", {
-                className: entry ? "tag tag-ok" : "tag tag-plain",
-                textContent: entry ? "Registered" : "Not yet registered",
-              })),
+              el("td", {}, name ? `${name} ` : "", UI.mono(address, short(address, 8, 6))),
+              el("td", {
+                className: entry ? "" : "muted",
+                textContent: entry ? "Registered" : "Not yet",
+              }),
               el("td", {}, entry
                 ? UI.mono(hex(entry.commitment), shortField(entry.commitment))
                 : el("span", { className: "muted", textContent: "None" })));
@@ -120,13 +140,22 @@
     $("#archive").hidden = overview.archive.length === 0;
     $("#archive-items").replaceChildren(
       ...overview.archive.map((item) => {
-        const remove = el("button", {
-          type: "button", className: "btn btn-danger btn-small", textContent: "Delete",
+        // The election the app is still showing stays until a new one replaces it.
+        const remove = item.current ? null : el("button", {
+          type: "button", className: "btn btn-danger btn-small", textContent: "Remove",
+          attrs: { "aria-label": `Remove ${item.title} from this list` },
         });
-        remove.onclick = () => UI.run(remove, async () => {
-          await api(`/api/admin/archive/${item.id}`, { method: "DELETE" });
+        if (remove) remove.onclick = async () => {
+          const sure = await UI.confirm({
+            title: `Remove "${item.title}" from this list?`,
+            text: "This deletes the tally saved by this app. The contract and its record stay on-chain.",
+            action: "Remove",
+            danger: true,
+          });
+          if (!sure) return;
+          await UI.run(remove, () => api(`/api/admin/archive/${item.id}`, { method: "DELETE" }));
           await refresh();
-        });
+        };
         const tally = el("ul", { className: "tally" });
         UI.renderTally(tally, {
           phase: "ended",
@@ -162,8 +191,20 @@
     $("#columns").hidden = offline;
     if (offline) return;
 
-    overview = await api("/api/admin/overview");
-    $("#operator").textContent = overview.operator || "No operator key configured";
+    // Fetch everything first and redraw only if something changed, so the poll
+    // does not pull focus out from under a keyboard user.
+    const nextOverview = await api("/api/admin/overview");
+    const record = election ? await api("/api/election/record") : null;
+    const inputs = JSON.stringify([election, nextOverview, record]);
+    if (inputs === lastRender) return;
+    lastRender = inputs;
+    overview = nextOverview;
+
+    if (overview.operator) {
+      UI.setCopyable($("#operator"), overview.operator, short(overview.operator, 12, 10), "operator address");
+    } else {
+      $("#operator").replaceWith(el("span", { id: "operator", textContent: "No operator key configured" }));
+    }
     document.querySelectorAll("[data-fill-accounts]").forEach((button) => {
       button.hidden = overview.nodeAccounts.length === 0;
     });
@@ -195,7 +236,7 @@
     }
 
     $("#add-voters-form").hidden = election.phase !== "registration";
-    renderRoll(await api("/api/election/record"));
+    renderRoll(record);
   }
 
   function start() {

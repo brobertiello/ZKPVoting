@@ -269,7 +269,7 @@ EVM. Verification is dominated by the pairing precompile.
 | Voter | Cast one ballot; prove to others how they voted by revealing their key. | Vote twice; vote in an election they did not register for. |
 | Anyone watching the chain | See who registered, every choice, and the running tally; recompute the root. | Link a ballot to a registered address. |
 | Relayer | See a ballot before it is mined and the network address it came from; refuse to forward it. | Change the choice, forge a ballot, or learn the voter's key or leaf. |
-| Election owner | Decide who is eligible; open and close voting. | Read or alter ballots; add voters once voting has opened; reopen a closed election. |
+| Election owner | Decide who is eligible, including addresses it controls; open and close voting. | Alter a ballot or learn who cast it; add voters once voting has opened; reopen a closed election. |
 | Whoever ran the setup | Forge proofs, if they kept the randomness. | Deanonymise honest voters. Knowing the setup randomness breaks soundness, not zero-knowledge. |
 
 If the relayer refuses a ballot, the voter can submit the same proof from any

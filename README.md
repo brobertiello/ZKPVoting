@@ -5,7 +5,7 @@ the voter roll and have not voted before, without revealing which voter they
 are. The contract checks the proof and counts the ballot; no voter address is
 ever attached to a choice.
 
-![The ballot page during voting](docs/screenshots/ballot.jpg)
+![The ballot page during voting](docs/screenshots/ballot.png)
 
 Built with Circom and snarkjs (Groth16), Solidity and Hardhat, and a Flask
 server using web3.py. Originally a final project for a graduate course on
@@ -29,7 +29,7 @@ choice next to their address. ZK Ballot separates the two:
 The result is two public lists, who registered and what was cast, with nothing
 that joins a row of one to a row of the other.
 
-![The public record: voter roll and ballot box](docs/screenshots/public-record.jpg)
+![The public record: voter roll and ballot box](docs/screenshots/public-record.png)
 
 The full design, including the circuit, the contract, costs and a threat model,
 is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -96,7 +96,7 @@ node's test accounts.
 5. **Public record**: see the roll and the ballot box side by side, and
    recompute the Merkle root in the browser to check it against the contract.
 
-![Proof generation and the ballot receipt](docs/screenshots/receipt.jpg)
+![Proof generation and the ballot receipt](docs/screenshots/receipt.png)
 
 `npm run demo` runs the same flow from the command line, including a rejected
 double vote.

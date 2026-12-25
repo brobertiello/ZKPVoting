@@ -49,20 +49,58 @@ const UI = (() => {
     return el("span", { className: "mono", title: full, textContent: display });
   }
 
-  function toast(message, kind = "info") {
-    let host = $(".toasts");
-    if (!host) {
-      host = el("div", { className: "toasts", attrs: { role: "status", "aria-live": "polite" } });
-      document.body.append(host);
-    }
-    const node = el("div", { className: "toast", textContent: message, data: { kind } });
-    host.append(node);
-    setTimeout(() => node.remove(), kind === "error" ? 9000 : 5000);
+  /* A copy control: shows a shortened value, copies the full one when pressed. */
+  function setCopyable(button, full, display, name) {
+    button.textContent = display;
+    button.title = full;
+    button.setAttribute("aria-label", `Copy ${name}, ${full}`);
+    button.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(full);
+        toast(`Copied the ${name}.`);
+      } catch {
+        toast(full);
+      }
+    };
   }
 
-  /* Run an async action from a button: disable it meanwhile, surface failures as a toast. */
-  async function run(button, action) {
+  /* Errors stay until dismissed; everything else clears itself. */
+  function toast(message, kind = "info") {
+    const node = el("div", { className: "toast", data: { kind } }, el("span", { textContent: message }));
+    if (kind === "error") {
+      node.append(el("button", { type: "button", textContent: "Dismiss", onclick: () => node.remove() }));
+    } else {
+      setTimeout(() => node.remove(), 5000);
+    }
+    $(".toasts").append(node);
+  }
+
+  /* Ask before a step that cannot be undone. Resolves true only on the action button. */
+  function confirm({ title, text, action, danger = false }) {
+    return new Promise((resolve) => {
+      const dialog = el("dialog", { className: "dialog" },
+        el("h2", { textContent: title }),
+        el("p", { textContent: text }),
+        el("form", { method: "dialog", className: "btn-row" },
+          el("button", { className: "btn btn-quiet", value: "cancel", textContent: "Cancel" }),
+          el("button", { className: danger ? "btn btn-danger" : "btn", value: "ok", textContent: action })));
+      dialog.addEventListener("close", () => {
+        dialog.remove();
+        resolve(dialog.returnValue === "ok");
+      });
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+  }
+
+  /*
+   * Run an async action from a button: disable it meanwhile and surface failures
+   * as a toast. The label is only touched when a busy label is given, and only
+   * restored if nothing else changed it, so a re-render during the action wins.
+   */
+  async function run(button, action, busyLabel) {
     const label = button.textContent;
+    if (busyLabel) button.textContent = busyLabel;
     button.disabled = true;
     try {
       return await action();
@@ -71,7 +109,7 @@ const UI = (() => {
       return undefined;
     } finally {
       button.disabled = false;
-      button.textContent = label;
+      if (busyLabel && button.textContent === busyLabel) button.textContent = label;
     }
   }
 
@@ -99,14 +137,12 @@ const UI = (() => {
     if (!election) return;
 
     $("[data-el=title]", head).textContent = election.title;
-    const address = $("[data-el=address]", head);
-    address.textContent = short(election.address, 8, 6);
-    address.title = election.address;
+    setCopyable($("[data-el=address]", head),
+      election.address, short(election.address, 8, 6), "contract address");
     $("[data-el=registered]", head).textContent = election.registered;
     $("[data-el=votes]", head).textContent = election.totalVotes;
-    const root = $("[data-el=root]", head);
-    root.textContent = shortField(election.merkleRoot);
-    root.title = hex(election.merkleRoot);
+    setCopyable($("[data-el=root]", head),
+      hex(election.merkleRoot), shortField(election.merkleRoot), "voter roll root");
 
     const current = PHASE_ORDER.indexOf(election.phase);
     head.querySelectorAll(".phases li").forEach((item, index) => {
@@ -123,25 +159,40 @@ const UI = (() => {
   function renderNotice(state) {
     const notice = $("#notice");
     if (!notice) return false;
-    let title = null;
-    let body = null;
-    if (!state.node.connected) {
-      title = "The chain isn't reachable";
-      body = el("p", {},
-        `Nothing answered at ${state.node.rpcUrl}. Start the local chain with `,
-        el("code", { textContent: "npm run node" }),
-        ", then reload this page.");
-    } else if (!state.election) {
-      title = "No election is open";
-      body = el("p", {},
-        "An election starts when the election office deploys its contract. ",
-        "Until then there is nothing to register for or vote in.");
+
+    // The page was served while the chain was down, so it has no chain ID or
+    // wallet control. Now that the chain answers, start again from a full load.
+    if (state.node.connected && App.chainId === null) {
+      location.reload();
+      return true;
     }
-    notice.hidden = !title;
-    if (!title) return false;
-    notice.replaceChildren(el("h2", { textContent: title }), body);
-    if (state.node.connected) {
-      notice.append(el("a", { className: "btn", href: "/admin", textContent: "Open the admin page" }));
+
+    const kind = !state.node.connected ? "offline" : !state.election ? "empty" : null;
+    notice.hidden = !kind;
+    if (!kind) {
+      delete notice.dataset.kind;
+      return false;
+    }
+    if (notice.dataset.kind === kind) return true; // already showing; leave focus alone
+    notice.dataset.kind = kind;
+
+    if (kind === "offline") {
+      notice.replaceChildren(
+        el("h1", { textContent: "The chain isn't reachable" }),
+        el("p", {},
+          `Nothing answered at ${state.node.rpcUrl}. Start the local chain with `,
+          el("code", { textContent: "npm run node" }),
+          ". This page will reload when it is up."));
+    } else {
+      notice.replaceChildren(
+        el("h1", { textContent: "No election is open" }),
+        el("p", {},
+          "ZK Ballot is anonymous voting on a public blockchain: anyone can check the count, ",
+          "and nobody can see who cast which ballot. An election starts when the election ",
+          "office deploys its contract."),
+        el("div", { className: "btn-row" },
+          el("a", { className: "btn", href: "/admin", textContent: "Set up an election" }),
+          el("a", { className: "btn btn-quiet", href: "/how-it-works", textContent: "How it works" })));
     }
     return true;
   }
@@ -163,7 +214,7 @@ const UI = (() => {
               candidate.name,
               leading ? " " : null,
               leading
-                ? el("span", { className: "tag tag-flag", textContent: tied ? "Tied" : "Winner" })
+                ? el("span", { className: "tag tag-ink", textContent: tied ? "Tied" : "Winner" })
                 : null),
             el("span", {
               className: "count",
@@ -175,7 +226,7 @@ const UI = (() => {
   }
 
   return {
-    $, api, el, hex, short, shortField, plural, mono, toast, run, readableError,
+    $, api, el, hex, short, shortField, plural, mono, setCopyable, toast, confirm, run, readableError,
     renderElectionHead, renderNotice, renderTally,
   };
 })();

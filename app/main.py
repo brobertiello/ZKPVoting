@@ -13,6 +13,7 @@ from flask import Flask, jsonify, render_template, request
 from . import chain, config, store
 
 app = Flask(__name__)
+app.config["TEMPLATES_AUTO_RELOAD"] = True  # a local demo: pick up template edits without a restart
 store.init()
 
 MAX_CANDIDATES = 20

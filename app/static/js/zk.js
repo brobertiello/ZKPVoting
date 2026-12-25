@@ -148,18 +148,28 @@ const Keys = (() => {
       key.commitment === commitment ? { ...key, ...changes } : key));
   }
 
-  /* Accept a key file exported from another browser. The commitment is
-     recomputed from the secret rather than trusted from the file. */
+  /*
+   * Accept a key file exported from another browser. The commitment is
+   * recomputed from the secret rather than trusted from the file. The imported
+   * key goes first, so it is the one used for its wallet from now on.
+   */
   function importFile(election, text) {
-    const parsed = JSON.parse(text);
-    const secret = BigInt(parsed.secret);
-    const commitment = ZK.commitmentOf(secret).toString();
-    if (!list(election).some((key) => key.commitment === commitment)) {
-      save(election, [...list(election), {
-        secret: secret.toString(), commitment, wallet: parsed.wallet || null, receipt: null,
-      }]);
+    let parsed, secret;
+    try {
+      parsed = JSON.parse(text);
+      secret = BigInt(parsed.secret);
+    } catch {
+      throw new Error("That file is not a voting key.");
     }
-    return commitment;
+    if (parsed.election && parsed.election.toLowerCase() !== election.address.toLowerCase()) {
+      throw new Error(`This key file is for a different election (${UI.short(parsed.election)}).`);
+    }
+    const commitment = ZK.commitmentOf(secret).toString();
+    const existing = list(election).find((key) => key.commitment === commitment);
+    const key = existing ||
+      { secret: secret.toString(), commitment, wallet: parsed.wallet || null, receipt: null };
+    save(election, [key, ...list(election).filter((other) => other.commitment !== commitment)]);
+    return { key, added: !existing };
   }
 
   function download(election, key) {

@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
     <div class="wrap">
       <a class="brand" href="/">ZK Ballot</a>
@@ -21,7 +22,15 @@
     </div>
   </header>
 
-  {% block content %}{% endblock %}
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="wrap footer">
+    <p>ZK Ballot is a course project on anonymous on-chain voting. It runs against a local test chain and is a demonstration, not an election system.</p>
+  </footer>
+
+  <div class="toasts" role="status" aria-live="polite"></div>
 
   <script>window.APP_CONFIG = {{ app_config|tojson }};</script>
   <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
