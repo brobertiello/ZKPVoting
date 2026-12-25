@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Ballot{% endblock %}
+
+{% block wallet %}<details class="wallet" id="wallet" hidden></details>{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  {% include "_election_head.html" %}
+
+  <div class="columns" id="columns" hidden>
+    <main>
+      <!-- Phase 1: registration -->
+      <section class="sheet" id="view-registration" hidden>
+        <div class="band">
+          <h2>Register to vote</h2>
+          <p>Registering puts a commitment to your voting key on the voter roll. It says nothing about how you will vote.</p>
+        </div>
+        <ol class="tasks">
+          <li class="task" id="task-wallet">
+            <h3>Connect the wallet the election office listed</h3>
+            <p id="wallet-line"></p>
+          </li>
+          <li class="task" id="task-key">
+            <h3>Create a voting key</h3>
+            <p id="key-line">A random secret, generated and kept in this browser. Only its hash, the commitment, is published.</p>
+            <dl class="kv" id="key-details" hidden>
+              <dt>Secret</dt>
+              <dd id="key-secret"></dd>
+              <dt>Commitment</dt>
+              <dd class="mono" id="key-commitment"></dd>
+            </dl>
+            <div class="btn-row">
+              <button class="btn" type="button" id="create-key">Create voting key</button>
+              <button class="btn btn-quiet btn-small" type="button" id="download-key" hidden>Download key file</button>
+              <button class="btn btn-quiet btn-small" type="button" data-import>Import key file</button>
+            </div>
+          </li>
+          <li class="task" id="task-register">
+            <h3>Add the commitment to the voter roll</h3>
+            <p id="register-line"></p>
+            <div class="btn-row">
+              <button class="btn" type="button" id="register">Register commitment</button>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- Phase 2: voting -->
+      <div id="view-voting" hidden>
+        <section class="sheet">
+          <div class="band">
+            <h2 id="contest-title"></h2>
+            <p>Vote for one. Fill in the oval next to your choice.</p>
+          </div>
+          <form id="ballot-form">
+            <div class="choices" id="choices" role="radiogroup" aria-labelledby="contest-title"></div>
+            <div class="sheet-body stack">
+              <div class="field" id="key-field">
+                <label for="key-select">Voting key</label>
+                <p class="hint">The key you registered with. It signs nothing and is never sent anywhere; it is the private input to the proof.</p>
+                <div class="btn-row">
+                  <select class="select" id="key-select" style="flex: 1; min-width: 14rem"></select>
+                  <button class="btn btn-quiet btn-small" type="button" data-import>Import key file</button>
+                </div>
+              </div>
+              <p class="note" id="key-note" hidden></p>
+              <div class="btn-row">
+                <button class="btn" type="submit" id="cast">Prove and cast ballot</button>
+                <span class="small muted" style="flex: 1; min-width: 14rem">No wallet needed. A relayer submits the ballot, so no address of yours is attached to it.</span>
+              </div>
+            </div>
+          </form>
+          <div class="sheet-body" id="proof-panel" hidden>
+            <h3>What your browser is doing</h3>
+            <ol class="prooflog" id="prooflog">
+              <li data-step="roll"><span>Fetch the voter roll<span class="detail"></span></span><span class="time"></span></li>
+              <li data-step="tree"><span>Rebuild the Merkle tree and compare its root with the contract's<span class="detail"></span></span><span class="time"></span></li>
+              <li data-step="prove"><span>Generate the zero-knowledge proof<span class="detail"></span></span><span class="time"></span></li>
+              <li data-step="verify"><span>Check the proof locally before sending it<span class="detail"></span></span><span class="time"></span></li>
+              <li data-step="relay"><span>Hand the proof to the relayer, which submits it to the contract<span class="detail"></span></span><span class="time"></span></li>
+            </ol>
+          </div>
+        </section>
+
+        <section class="stub" id="receipt" hidden aria-live="polite">
+          <h3>Ballot recorded</h3>
+          <p class="small muted" style="max-width: 60ch">This is everything the chain stored for your ballot. The nullifier marks your key as used; it cannot be traced back to your registration.</p>
+          <dl class="kv" id="receipt-details" style="margin-top: 1rem"></dl>
+          <p class="small" style="margin-top: 1rem"><a id="receipt-link" href="/record">Find this ballot in the public record</a></p>
+        </section>
+      </div>
+
+      <!-- Phase 3: closed -->
+      <section class="sheet" id="view-ended" hidden>
+        <div class="band">
+          <h2>Final result</h2>
+          <p id="turnout"></p>
+        </div>
+        <div class="sheet-body">
+          <ul class="tally" id="final-tally"></ul>
+        </div>
+        <div class="sheet-body small muted">
+          Every ballot counted here was accepted by the contract only after its proof verified.
+          <a href="/record">Inspect the public record</a>
+        </div>
+      </section>
+    </main>
+
+    <aside class="stack" style="--gap: 1.5rem">
+      <section class="sheet" id="tally-sheet" hidden>
+        <div class="band">
+          <h2>Live tally</h2>
+          <p>Read from the contract. Choices are public; who made them is not.</p>
+        </div>
+        <div class="sheet-body">
+          <ul class="tally" id="tally"></ul>
+        </div>
+      </section>
+
+      <section class="sheet disclosure">
+        <div class="band">
+          <h2>What the chain learns about you</h2>
+        </div>
+        <div class="sheet-body">
+          <h3>Stays in this browser</h3>
+          <ul id="private-list"></ul>
+        </div>
+        <div class="sheet-body">
+          <h3>Published on-chain</h3>
+          <ul id="public-list"></ul>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<input type="file" id="key-file" accept="application/json,.json" hidden>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/ethers.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/poseidon.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/snarkjs.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/zk.js') }}"></script>
+<script src="{{ url_for('static', filename='js/wallet.js') }}"></script>
+<script src="{{ url_for('static', filename='js/ballot.js') }}"></script>
+{% endblock %}

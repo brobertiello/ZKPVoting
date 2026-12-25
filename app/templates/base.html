@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} | ZK Ballot</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="/">ZK Ballot</a>
+      <nav class="nav" aria-label="Main">
+        {% set links = [("ballot", "/", "Ballot"), ("record", "/record", "Public record"),
+                        ("how", "/how-it-works", "How it works"), ("admin", "/admin", "Admin")] %}
+        {% for key, href, label in links %}
+        <a href="{{ href }}"{% if page == key %} aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+      {% block wallet %}{% endblock %}
+    </div>
+  </header>
+
+  {% block content %}{% endblock %}
+
+  <script>window.APP_CONFIG = {{ app_config|tojson }};</script>
+  <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

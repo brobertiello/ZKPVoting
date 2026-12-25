@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Public record{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  {% include "_election_head.html" %}
+
+  <div id="record" class="stack" style="--gap: 1.5rem; padding-bottom: 4rem" hidden>
+    <section class="sheet">
+      <div class="band">
+        <h2>Two public lists, and nothing that joins them</h2>
+      </div>
+      <div class="sheet-body prose">
+        <p>Everything below is read from the contract's event log. The voter roll says which addresses registered. The ballot box says which choices were cast. A ballot proves it came from <em>someone</em> on the roll without saying who, so there is no column that links a row on the left to a row on the right.</p>
+      </div>
+      <div class="sheet-body">
+        <div class="btn-row">
+          <button class="btn btn-quiet" type="button" id="check-root">Recompute the roll's root in this browser</button>
+          <span class="small" id="root-result" aria-live="polite"></span>
+        </div>
+        <p class="small muted" style="margin-top: 0.6rem; max-width: 68ch">Hashes the commitments below into a Merkle tree and compares the result with the root the contract verifies proofs against. Anyone can run this check; it needs no trust in the election office.</p>
+      </div>
+    </section>
+
+    <div class="columns columns-even" style="padding-bottom: 0">
+      <section class="sheet">
+        <div class="band">
+          <h2>Voter roll</h2>
+          <p id="roll-summary"></p>
+        </div>
+        <div class="table-scroll">
+          <table class="table">
+            <thead>
+              <tr><th class="num">Leaf</th><th>Registered from</th><th>Commitment</th><th class="num">Block</th></tr>
+            </thead>
+            <tbody id="roll-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="sheet">
+        <div class="band">
+          <h2>Ballot box</h2>
+          <p id="box-summary"></p>
+        </div>
+        <div class="table-scroll">
+          <table class="table">
+            <thead>
+              <tr><th>Nullifier</th><th>Choice</th><th>Sent from</th><th class="num">Block</th></tr>
+            </thead>
+            <tbody id="box-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/poseidon.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/zk.js') }}"></script>
+<script src="{{ url_for('static', filename='js/record.js') }}"></script>
+{% endblock %}

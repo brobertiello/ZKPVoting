@@ -1,657 +1,116 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Voting Admin Panel</title>
-    <script src="https://cdn.jsdelivr.net/npm/web3@1.5.2/dist/web3.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --primary: #2563eb;
-            --primary-hover: #1d4ed8;
-            --success: #059669;
-            --error: #dc2626;
-            --warning: #d97706;
-            --background: #f8fafc;
-            --card-bg: #ffffff;
-            --text: #1e293b;
-            --text-light: #64748b;
-            --border: #e2e8f0;
-            --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
-            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-        }
+{% extends "base.html" %}
+{% block title %}Admin{% endblock %}
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+{% block content %}
+<div class="wrap">
+  {% include "_election_head.html" %}
 
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: var(--background);
-            color: var(--text);
-            line-height: 1.5;
-            min-height: 100vh;
-        }
-
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 2rem 1rem;
-        }
-
-        .header {
-            text-align: center;
-            margin-bottom: 2rem;
-        }
-
-        .header h1 {
-            font-size: 2rem;
-            font-weight: 600;
-            color: var(--text);
-            margin-bottom: 0.5rem;
-        }
-
-        .header p {
-            color: var(--text-light);
-            font-size: 1.1rem;
-        }
-
-        .card {
-            background-color: var(--card-bg);
-            border-radius: 1rem;
-            padding: 1.5rem;
-            margin-bottom: 1.5rem;
-            box-shadow: var(--shadow);
-            border: 1px solid var(--border);
-        }
-
-        .section-title {
-            font-size: 1.5rem;
-            font-weight: 600;
-            margin-bottom: 1rem;
-            color: var(--text);
-        }
-
-        .candidate-form {
-            display: flex;
-            gap: 1rem;
-            margin-bottom: 1rem;
-        }
-
-        .input {
-            flex: 1;
-            padding: 0.75rem;
-            border: 1px solid var(--border);
-            border-radius: 0.5rem;
-            font-size: 0.875rem;
-        }
-
-        .button {
-            padding: 0.75rem 1.5rem;
-            border: none;
-            border-radius: 0.5rem;
-            font-size: 0.875rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.5rem;
-        }
-
-        .button:disabled {
-            opacity: 0.7;
-            cursor: not-allowed;
-        }
-
-        .button-primary {
-            background-color: var(--primary);
-            color: white;
-        }
-
-        .button-primary:hover:not(:disabled) {
-            background-color: var(--primary-hover);
-        }
-
-        .button-warning {
-            background-color: var(--warning);
-            color: white;
-        }
-
-        .button-warning:hover:not(:disabled) {
-            opacity: 0.9;
-        }
-
-        .button-danger {
-            background-color: var(--error);
-            color: white;
-        }
-
-        .button-danger:hover:not(:disabled) {
-            opacity: 0.9;
-        }
-
-        .candidate-list {
-            list-style: none;
-            margin-bottom: 1rem;
-        }
-
-        .candidate-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0.75rem;
-            border: 1px solid var(--border);
-            border-radius: 0.5rem;
-            margin-bottom: 0.5rem;
-        }
-
-        .candidate-item:last-child {
-            margin-bottom: 0;
-        }
-
-        .candidate-name {
-            font-weight: 500;
-        }
-
-        .remove-button {
-            color: var(--error);
-            background: none;
-            border: none;
-            cursor: pointer;
-            font-size: 1.25rem;
-            padding: 0.25rem;
-        }
-
-        .current-contract {
-            margin-bottom: 2rem;
-        }
-
-        .contract-status {
-            display: inline-block;
-            padding: 0.25rem 0.75rem;
-            border-radius: 1rem;
-            font-size: 0.875rem;
-            font-weight: 500;
-            margin-bottom: 1rem;
-        }
-
-        .status-active {
-            background-color: var(--success);
-            color: white;
-        }
-
-        .status-ended {
-            background-color: var(--error);
-            color: white;
-        }
-
-        .results-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 1rem;
-        }
-
-        .results-table th,
-        .results-table td {
-            padding: 0.75rem;
-            text-align: left;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .results-table th {
-            font-weight: 600;
-            color: var(--text-light);
-        }
-
-        .past-results {
-            margin-top: 2rem;
-        }
-
-        .past-result-card {
-            margin-bottom: 1rem;
-        }
-
-        .past-result-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 0.5rem;
-        }
-
-        .past-result-date {
-            color: var(--text-light);
-            font-size: 0.875rem;
-        }
-
-        .past-result-address {
-            font-family: monospace;
-            font-size: 0.875rem;
-            color: var(--text-light);
-            word-break: break-all;
-        }
-
-        /* Modal styles */
-        .modal {
-            display: none;
-            position: fixed;
-            z-index: 50;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0, 0, 0, 0.5);
-            backdrop-filter: blur(4px);
-        }
-
-        .modal-content {
-            background-color: var(--card-bg);
-            margin: 15% auto;
-            padding: 2rem;
-            border-radius: 1rem;
-            width: 90%;
-            max-width: 500px;
-            box-shadow: var(--shadow-lg);
-            position: relative;
-        }
-
-        .modal-header {
-            margin-bottom: 1rem;
-            padding-bottom: 1rem;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .modal-header h2 {
-            font-size: 1.5rem;
-            font-weight: 600;
-            color: var(--text);
-        }
-
-        .modal-header.success h2 {
-            color: var(--success);
-        }
-
-        .modal-header.error h2 {
-            color: var(--error);
-        }
-
-        .modal-body {
-            margin-bottom: 1.5rem;
-            color: var(--text);
-        }
-
-        .modal-footer {
-            display: flex;
-            justify-content: flex-end;
-        }
-
-        .close {
-            position: absolute;
-            right: 1.5rem;
-            top: 1.5rem;
-            font-size: 1.5rem;
-            font-weight: 600;
-            color: var(--text-light);
-            cursor: pointer;
-            transition: color 0.2s;
-        }
-
-        .close:hover {
-            color: var(--text);
-        }
-
-        @media (max-width: 640px) {
-            .container {
-                padding: 1rem;
-            }
-
-            .header h1 {
-                font-size: 1.5rem;
-            }
-
-            .candidate-form {
-                flex-direction: column;
-            }
-
-            .button {
-                width: 100%;
-            }
-        }
-
-        .result-card {
-            background-color: var(--card-bg);
-            border-radius: 1rem;
-            padding: 1.5rem;
-            margin-bottom: 1rem;
-            box-shadow: var(--shadow);
-            border: 1px solid var(--border);
-            position: relative;
-        }
-
-        .delete-result {
-            position: absolute;
-            top: 1rem;
-            right: 1rem;
-            background: none;
-            border: none;
-            color: var(--text-light);
-            font-size: 1.25rem;
-            cursor: pointer;
-            padding: 0.25rem;
-            transition: color 0.2s;
-        }
-
-        .delete-result:hover {
-            color: var(--error);
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <h1>Voting Admin Panel</h1>
-            <p>Manage voting contracts and view results</p>
+  <div class="columns" id="columns" hidden>
+    <main class="stack" style="--gap: 1.5rem">
+      <!-- Shown when there is no election, or the last one has closed -->
+      <section class="sheet" id="create" hidden>
+        <div class="band">
+          <h2>Set up an election</h2>
+          <p>Deploys three contracts: the Poseidon hasher, the proof verifier, and the election itself.</p>
         </div>
+        <form class="sheet-body stack" id="create-form" style="--gap: 1.25rem">
+          <div class="field">
+            <label for="title">Title</label>
+            <input class="input" id="title" required maxlength="120" placeholder="Student Council President">
+          </div>
 
-        <!-- Modal -->
-        <div id="statusModal" class="modal">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <span class="close">&times;</span>
-                    <h2 id="modalTitle">Status</h2>
-                </div>
-                <div class="modal-body">
-                    <p id="modalMessage"></p>
-                </div>
-                <div class="modal-footer">
-                    <button id="modalButton" class="button button-primary">Close</button>
-                </div>
-            </div>
+          <div class="field">
+            <span class="label" id="candidates-label">Candidates</span>
+            <ul class="candidate-rows" id="candidate-rows" aria-labelledby="candidates-label"></ul>
+            <button class="btn btn-quiet btn-small" type="button" id="add-candidate">Add another candidate</button>
+          </div>
+
+          <div class="field">
+            <label for="voters">Eligible voters</label>
+            <p class="hint">One wallet address per line. Only these addresses can put a commitment on the voter roll. More can be added until voting opens.</p>
+            <textarea class="textarea" id="voters" spellcheck="false" placeholder="0x…"></textarea>
+            <button class="btn btn-quiet btn-small" type="button" data-fill-accounts="voters" style="margin-top: 0.5rem" hidden>Use the local test accounts</button>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn" type="submit" id="deploy">Deploy election</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Shown while an election is in progress -->
+      <section class="sheet" id="phase-control" hidden>
+        <div class="band">
+          <h2 id="phase-title"></h2>
         </div>
-
-        {% if current_contract %}
-        <div class="card current-contract">
-            <h2 class="section-title">Current Contract</h2>
-            <div class="contract-status {{ 'status-active' if current_contract.is_active else 'status-ended' }}">
-                {{ 'Active' if current_contract.is_active else 'Ended' }}
-            </div>
-            <p class="past-result-address">Contract Address: {{ current_contract.address }}</p>
-            
-            <table class="results-table">
-                <thead>
-                    <tr>
-                        <th>Candidate</th>
-                        <th>Votes</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for candidate in current_contract.candidates %}
-                    <tr>
-                        <td>{{ candidate.name }}</td>
-                        <td>{{ candidate.votes }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-
-            {% if current_contract.is_active %}
-            <button onclick="endVoting()" class="button button-danger" style="margin-top: 1rem;">End Voting</button>
-            {% endif %}
+        <div class="sheet-body stack">
+          <p class="prose" id="phase-text"></p>
+          <div class="btn-row">
+            <button class="btn" type="button" id="advance"></button>
+          </div>
         </div>
-        {% endif %}
+      </section>
 
-        <div class="card">
-            <h2 class="section-title">Deploy New Contract</h2>
-            <div class="candidate-form">
-                <input type="text" id="candidateName" class="input" placeholder="Enter candidate name">
-                <button onclick="addCandidate()" class="button button-primary">Add Candidate</button>
-            </div>
-            <ul id="candidateList" class="candidate-list">
-                <!-- Candidates will be added here -->
-            </ul>
-            <button onclick="deployContract()" id="deployButton" class="button button-primary" disabled>Deploy Contract</button>
+      <section class="sheet" id="tally-sheet" hidden>
+        <div class="band">
+          <h2>Tally</h2>
+          <p id="tally-summary"></p>
         </div>
-
-        {% if past_results %}
-        <div class="past-results">
-            <h2 class="section-title">Past Voting Results</h2>
-            {% for result in past_results %}
-            <div class="result-card" id="result-{{ result.id }}">
-                <button class="delete-result" onclick="deleteResult({{ result.id }})">&times;</button>
-                <h3>Voting Results</h3>
-                <p class="text-light">Contract: {{ result.contract_address }}</p>
-                <p class="text-light">End Date: {{ result.end_date }}</p>
-                <div class="results-list">
-                    {% for candidate in result.results %}
-                    <div class="result-item">
-                        <span>{{ candidate.name }}</span>
-                        <span class="vote-count">{{ candidate.votes }} votes</span>
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
-            {% endfor %}
+        <div class="sheet-body">
+          <ul class="tally" id="tally"></ul>
         </div>
-        {% endif %}
-    </div>
+      </section>
 
-    <script>
-        let web3;
-        let userAccount;
-        let candidates = [];
+      <section class="sheet" id="roll" hidden>
+        <div class="band">
+          <h2>Voter roll</h2>
+          <p id="roll-summary"></p>
+        </div>
+        <div class="table-scroll">
+          <table class="table">
+            <thead>
+              <tr><th>Address</th><th>Status</th><th>Commitment</th></tr>
+            </thead>
+            <tbody id="roll-rows"></tbody>
+          </table>
+        </div>
+        <form class="sheet-body stack" id="add-voters-form" hidden>
+          <div class="field">
+            <label for="more-voters">Add eligible voters</label>
+            <textarea class="textarea" id="more-voters" spellcheck="false" placeholder="0x…" style="min-height: 4.5rem"></textarea>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-quiet" type="submit">Add to the roll</button>
+            <button class="btn btn-quiet btn-small" type="button" data-fill-accounts="more-voters" hidden>Use the local test accounts</button>
+          </div>
+        </form>
+      </section>
+    </main>
 
-        // Modal elements
-        const modal = document.getElementById('statusModal');
-        const modalTitle = document.getElementById('modalTitle');
-        const modalMessage = document.getElementById('modalMessage');
-        const modalButton = document.getElementById('modalButton');
-        const closeBtn = document.getElementsByClassName('close')[0];
+    <aside class="stack" style="--gap: 1.5rem">
+      <section class="sheet">
+        <div class="band">
+          <h2>Operator account</h2>
+        </div>
+        <div class="sheet-body stack small">
+          <p class="mono" id="operator"></p>
+          <p class="muted">This server holds the operator key. It deploys elections, manages the voter roll, moves the election between phases, and relays ballots so voters never send one from their own address.</p>
+          <p class="muted">It cannot read, change, or forge a ballot: the contract accepts a vote only with a valid proof, and the choice is part of what the proof covers.</p>
+        </div>
+      </section>
 
-        function showModal(title, message, isSuccess) {
-            modalTitle.textContent = title;
-            modalMessage.textContent = message;
-            modalTitle.className = isSuccess ? 'modal-header success' : 'modal-header error';
-            modalButton.className = `button button-primary ${isSuccess ? 'success' : 'error'}`;
-            modal.style.display = 'block';
-        }
+      <section class="sheet" id="archive" hidden>
+        <div class="band">
+          <h2>Past elections</h2>
+          <p>Final tallies saved when each election closed.</p>
+        </div>
+        <div id="archive-items"></div>
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}
 
-        // Close modal when clicking the X or the close button
-        closeBtn.onclick = function() {
-            modal.style.display = 'none';
-        }
-        modalButton.onclick = function() {
-            modal.style.display = 'none';
-        }
-
-        // Close modal when clicking outside of it
-        window.onclick = function(event) {
-            if (event.target == modal) {
-                modal.style.display = 'none';
-            }
-        }
-
-        async function init() {
-            if (typeof window.ethereum !== 'undefined') {
-                web3 = new Web3(window.ethereum);
-                
-                // Check if already connected
-                const accounts = await web3.eth.getAccounts();
-                if (accounts.length > 0) {
-                    userAccount = accounts[0];
-                    await checkNetwork();
-                }
-            } else {
-                showModal('Error', 'Please install MetaMask to use this application', false);
-            }
-        }
-
-        async function checkNetwork() {
-            const chainId = await window.ethereum.request({ method: 'eth_chainId' });
-            if (chainId !== '0x539') {
-                showModal('Network Error', 'Please switch to Ganache network (Chain ID: 1337)', false);
-                try {
-                    await window.ethereum.request({
-                        method: 'wallet_switchEthereumChain',
-                        params: [{ chainId: '0x539' }],
-                    });
-                } catch (switchError) {
-                    if (switchError.code === 4902) {
-                        try {
-                            await window.ethereum.request({
-                                method: 'wallet_addEthereumChain',
-                                params: [{
-                                    chainId: '0x539',
-                                    chainName: 'Ganache',
-                                    nativeCurrency: {
-                                        name: 'ETH',
-                                        symbol: 'ETH',
-                                        decimals: 18
-                                    },
-                                    rpcUrls: ['http://127.0.0.1:7545'],
-                                }],
-                            });
-                        } catch (addError) {
-                            showModal('Network Error', 'Please add Ganache network to MetaMask manually', false);
-                            return;
-                        }
-                    }
-                }
-            }
-        }
-
-        function addCandidate() {
-            const input = document.getElementById('candidateName');
-            const name = input.value.trim();
-            
-            if (name) {
-                candidates.push(name);
-                updateCandidateList();
-                input.value = '';
-                document.getElementById('deployButton').disabled = candidates.length < 2;
-            }
-        }
-
-        function removeCandidate(index) {
-            candidates.splice(index, 1);
-            updateCandidateList();
-            document.getElementById('deployButton').disabled = candidates.length < 2;
-        }
-
-        function updateCandidateList() {
-            const list = document.getElementById('candidateList');
-            list.innerHTML = '';
-            
-            candidates.forEach((candidate, index) => {
-                const li = document.createElement('li');
-                li.className = 'candidate-item';
-                li.innerHTML = `
-                    <span class="candidate-name">${candidate}</span>
-                    <button onclick="removeCandidate(${index})" class="remove-button">&times;</button>
-                `;
-                list.appendChild(li);
-            });
-        }
-
-        async function deployContract() {
-            if (candidates.length < 2) {
-                showModal('Error', 'At least 2 candidates are required', false);
-                return;
-            }
-
-            try {
-                showModal('Deploying', 'Deploying new contract...', true);
-                
-                const response = await fetch('/deploy', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ candidates })
-                });
-
-                const result = await response.json();
-                
-                if (result.success) {
-                    showModal('Success', `Contract deployed successfully at ${result.contract_address}`, true);
-                    candidates = [];
-                    updateCandidateList();
-                    document.getElementById('deployButton').disabled = true;
-                    
-                    // Refresh the page after 2 seconds
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 2000);
-                } else {
-                    showModal('Error', result.error || 'Failed to deploy contract', false);
-                }
-            } catch (error) {
-                showModal('Error', 'Error deploying contract: ' + error.message, false);
-            }
-        }
-
-        async function endVoting() {
-            if (!confirm('Are you sure you want to end the voting? This action cannot be undone.')) {
-                return;
-            }
-
-            try {
-                showModal('Ending Voting', 'Ending the voting process...', true);
-                
-                const response = await fetch('/end-voting', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    }
-                });
-
-                const result = await response.json();
-                
-                if (result.success) {
-                    showModal('Success', 'Voting ended successfully', true);
-                    // Refresh the page after 2 seconds
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 2000);
-                } else {
-                    showModal('Error', result.error || 'Failed to end voting', false);
-                }
-            } catch (error) {
-                showModal('Error', 'Error ending voting: ' + error.message, false);
-            }
-        }
-
-        async function deleteResult(resultId) {
-            if (!confirm('Are you sure you want to delete this voting result?')) {
-                return;
-            }
-
-            try {
-                const response = await fetch(`/delete-result/${resultId}`, {
-                    method: 'DELETE'
-                });
-                const data = await response.json();
-                
-                if (data.success) {
-                    // Remove the result card from the UI
-                    const resultCard = document.getElementById(`result-${resultId}`);
-                    if (resultCard) {
-                        resultCard.remove();
-                    }
-                    showModal('Success', 'Voting result deleted successfully', true);
-                } else {
-                    showModal('Error', data.error || 'Failed to delete voting result', false);
-                }
-            } catch (error) {
-                showModal('Error', 'Error deleting voting result: ' + error.message, false);
-            }
-        }
-
-        // Initialize when the page loads
-        window.addEventListener('load', init);
-    </script>
-</body>
-</html> 
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

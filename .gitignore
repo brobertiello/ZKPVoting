@@ -1,12 +1,20 @@
-# Environment variables
+# Secrets and local state
 .env
-
-# Node modules
-node_modules
-
-# Virtual environment
-venv
+instance/
 
 # Python
-__pycache__
+venv/
+__pycache__/
+*.pyc
 
+# Node, Hardhat
+node_modules/
+artifacts/
+cache/
+
+# Circuit intermediates (the files the app needs are copied to app/static/zk)
+circuits/build/
+
+# Editor and tool settings
+.claude/
+.DS_Store

@@ -1,0 +1,1149 @@
+/*
+ * ZK Ballot stylesheet.
+ *
+ * The visual language borrows from printed ballots: black ink on white paper,
+ * a shaded band heading each contest, fill-in ovals, and a tear-off receipt.
+ * Yellow is reserved for "your move" (like a sign-here flag); values that
+ * never leave the browser are drawn as redaction bars.
+ */
+
+@font-face {
+  font-family: "Public Sans";
+  src: url("../fonts/public-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+:root {
+  --desk: #eceef1;
+  --paper: #ffffff;
+  --band: #e4e7eb;
+  --ink: #15181c;
+  --ink-2: #454d57;
+  --ink-3: #6d7580;
+  --rule: #c3c8cf;
+  --rule-soft: #e1e4e8;
+  --flag: #ffd84a;
+  --ok: #17703f;
+  --ok-bg: #e3f2e9;
+  --bad: #ad2318;
+  --bad-bg: #fbe8e6;
+
+  --sans: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --step--1: 0.8125rem;
+  --step-0: 1rem;
+  --step-1: 1.125rem;
+  --step-2: 1.375rem;
+  --step-3: 1.875rem;
+
+  --page: 70rem;
+  --gutter: clamp(1rem, 4vw, 2rem);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--step-0);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.18em;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  color: var(--ink-3);
+}
+
+.small {
+  font-size: var(--step--1);
+}
+
+.wrap {
+  width: min(var(--page), 100% - 2 * var(--gutter));
+  margin-inline: auto;
+}
+
+/* Vertical rhythm between visible siblings (a hidden first child adds no gap). */
+.stack > :not([hidden]) ~ :not([hidden]) {
+  margin-top: var(--gap, 1rem);
+}
+
+/* --- Top bar ------------------------------------------------------------ */
+
+.topbar {
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+}
+
+.topbar .wrap {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  min-height: 3.5rem;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+/* A filled ballot oval. */
+.brand::before {
+  content: "";
+  width: 1.35rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.nav {
+  display: flex;
+  gap: 0.25rem;
+  flex: 1;
+  flex-wrap: wrap;
+}
+
+.nav a {
+  padding: 0.35rem 0.7rem;
+  border-radius: 4px;
+  color: var(--ink-2);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.nav a:hover {
+  background: var(--desk);
+  color: var(--ink);
+}
+
+.nav a[aria-current="page"] {
+  color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--ink);
+  border-radius: 0;
+}
+
+/* --- Wallet menu -------------------------------------------------------- */
+
+.wallet {
+  position: relative;
+}
+
+.wallet > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.wallet > summary::-webkit-details-marker {
+  display: none;
+}
+
+.wallet-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  z-index: 20;
+  width: 19rem;
+  padding: 0.5rem;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 rgba(21, 24, 28, 0.12);
+}
+
+.wallet-menu h3 {
+  padding: 0.4rem 0.5rem 0.2rem;
+  font-size: var(--step--1);
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.wallet-menu button {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.45rem 0.5rem;
+  background: none;
+  border: 0;
+  border-radius: 3px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wallet-menu button:hover {
+  background: var(--desk);
+}
+
+.wallet-menu button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.wallet-menu p {
+  padding: 0.4rem 0.5rem;
+}
+
+/* --- Buttons and inputs ------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.1rem;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  background: #000;
+}
+
+.btn:disabled {
+  border-color: var(--rule);
+  background: var(--rule-soft);
+  color: var(--ink-3);
+  cursor: not-allowed;
+}
+
+.btn-quiet {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.btn-quiet:hover:not(:disabled) {
+  background: var(--desk);
+}
+
+.btn-danger {
+  background: var(--paper);
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--bad-bg);
+}
+
+.btn-small {
+  padding: 0.3rem 0.65rem;
+  border-width: 1px;
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.field label,
+.label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-weight: 650;
+}
+
+.field .hint {
+  margin-bottom: 0.4rem;
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
+
+.input,
+.textarea,
+.select {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--ink-3);
+  border-radius: 4px;
+  background: var(--paper);
+}
+
+.textarea {
+  min-height: 7.5rem;
+  font-family: var(--mono);
+  font-size: var(--step--1);
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.input:focus-visible,
+.textarea:focus-visible,
+.select:focus-visible {
+  outline-offset: 0;
+}
+
+/* --- Election header ---------------------------------------------------- */
+
+.election-head {
+  padding-block: 2rem 1.5rem;
+}
+
+.election-head h1 {
+  font-size: var(--step-3);
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.5rem;
+  margin-top: 0.6rem;
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
+
+.facts dt {
+  display: inline;
+  color: var(--ink-3);
+}
+
+.facts dd {
+  display: inline;
+  margin-left: 0.3rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.facts dd.mono {
+  font-weight: 500;
+}
+
+/* The three phases are a real sequence, so they are numbered. */
+.phases {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 1.5rem;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  counter-reset: phase;
+}
+
+.phases li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.7rem 1rem;
+  color: var(--ink-3);
+  counter-increment: phase;
+}
+
+.phases li + li {
+  border-left: 1px solid var(--rule);
+}
+
+.phases li::before {
+  content: counter(phase);
+  font-family: var(--mono);
+  font-size: var(--step--1);
+}
+
+.phases strong {
+  display: block;
+  font-weight: 650;
+}
+
+.phases span {
+  display: block;
+  font-size: var(--step--1);
+}
+
+.phases li[data-state="done"] {
+  color: var(--ink-2);
+}
+
+.phases li[data-state="done"]::before {
+  content: "\2713";
+}
+
+.phases li[data-state="current"] {
+  color: var(--ink);
+  box-shadow: inset 0 -4px 0 var(--flag);
+}
+
+@media (max-width: 40rem) {
+  .phases li {
+    padding: 0.6rem 0.7rem;
+    gap: 0.4rem;
+  }
+
+  .phases span {
+    display: none;
+  }
+}
+
+/* --- Layout ------------------------------------------------------------- */
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  gap: 1.5rem;
+  align-items: start;
+  padding-bottom: 4rem;
+}
+
+/* With no election header above, the columns need their own top margin. */
+.election-head[hidden] + .columns {
+  padding-top: 2rem;
+}
+
+.columns-even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 56rem) {
+  .columns,
+  .columns-even {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* --- Sheets (paper) ----------------------------------------------------- */
+
+.sheet {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+}
+
+/* Contest heading, as on a printed ballot: heavy rule over a shaded band. */
+.band {
+  padding: 0.75rem 1.25rem;
+  border-top: 4px solid var(--ink);
+  background: var(--band);
+}
+
+.band h2 {
+  font-size: var(--step-1);
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.band p {
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
+
+.sheet-body {
+  padding: 1.25rem;
+}
+
+.sheet-body + .sheet-body {
+  border-top: 1px solid var(--rule-soft);
+}
+
+.sheet h3 {
+  font-size: var(--step-0);
+  font-weight: 700;
+}
+
+.prose p + p {
+  margin-top: 0.75rem;
+}
+
+.prose {
+  max-width: 68ch;
+}
+
+/* --- Tasks (registration steps) ----------------------------------------- */
+
+.tasks {
+  counter-reset: task;
+}
+
+.task {
+  position: relative;
+  padding: 1.1rem 1.25rem 1.1rem 3.5rem;
+  counter-increment: task;
+}
+
+.task + .task {
+  border-top: 1px solid var(--rule-soft);
+}
+
+.task::before {
+  content: counter(task);
+  position: absolute;
+  left: 1.25rem;
+  top: 1.05rem;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 2px solid var(--rule);
+  border-radius: 50%;
+  color: var(--ink-3);
+  font-size: var(--step--1);
+  font-weight: 700;
+}
+
+.task[data-state="current"]::before {
+  border-color: var(--ink);
+  background: var(--flag);
+  color: var(--ink);
+}
+
+.task[data-state="done"]::before {
+  content: "\2713";
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.task[data-state="todo"] > * {
+  color: var(--ink-3);
+}
+
+.task p {
+  color: var(--ink-2);
+}
+
+.task .btn-row,
+.task .kv {
+  margin-top: 0.75rem;
+}
+
+/* --- Ballot options ----------------------------------------------------- */
+
+.choices label {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 1.25rem;
+  border-bottom: 1px solid var(--rule-soft);
+  font-size: var(--step-1);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.choices label:hover {
+  background: #f6f7f9;
+}
+
+.choices input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.oval {
+  flex: none;
+  width: 2rem;
+  height: 1.2rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.choices input:checked + .oval {
+  background: var(--ink);
+}
+
+.choices input:focus-visible + .oval {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.choices input:disabled ~ * {
+  opacity: 0.55;
+}
+
+.choices label:has(input:disabled) {
+  cursor: default;
+}
+
+.choices label:has(input:disabled):hover {
+  background: none;
+}
+
+/* --- Key/value lists ---------------------------------------------------- */
+
+.kv {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.3rem 1rem;
+  font-size: var(--step--1);
+}
+
+.kv dt {
+  color: var(--ink-3);
+}
+
+.kv dd {
+  min-width: 0;
+}
+
+/* A value that never leaves the browser, drawn as a redaction bar until shown. */
+.redacted {
+  display: inline-block;
+  width: 11rem;
+  max-width: 100%;
+  height: 1em;
+  vertical-align: -0.12em;
+  background: var(--ink);
+}
+
+.reveal {
+  margin-left: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+/* --- Proof log ---------------------------------------------------------- */
+
+.prooflog li {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.45rem 0;
+  color: var(--ink-3);
+  font-size: var(--step--1);
+}
+
+.prooflog li + li {
+  border-top: 1px dotted var(--rule);
+}
+
+.prooflog li::before {
+  content: "";
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid var(--rule);
+  border-radius: 50%;
+  align-self: center;
+}
+
+.prooflog li[data-state="active"] {
+  color: var(--ink);
+}
+
+.prooflog li[data-state="active"]::before {
+  border-color: var(--ink);
+  border-right-color: transparent;
+  animation: spin 0.8s linear infinite;
+}
+
+.prooflog li[data-state="done"] {
+  color: var(--ink);
+}
+
+.prooflog li[data-state="done"]::before {
+  border-color: var(--ok);
+  background: var(--ok);
+}
+
+.prooflog li[data-state="failed"] {
+  color: var(--bad);
+}
+
+.prooflog li[data-state="failed"]::before {
+  border-color: var(--bad);
+  background: var(--bad);
+  border-radius: 0;
+}
+
+.prooflog .detail {
+  display: block;
+  color: var(--ink-3);
+}
+
+.prooflog .time {
+  font-family: var(--mono);
+  color: var(--ink-3);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prooflog li[data-state="active"]::before {
+    animation: none;
+    border-right-color: var(--ink);
+    background: var(--flag);
+  }
+}
+
+/* --- Receipt stub ------------------------------------------------------- */
+
+.stub {
+  position: relative;
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--rule);
+  border-top: 2px dashed var(--ink-3);
+  background: var(--paper);
+}
+
+/* Half-circles punched at each end of the perforation. */
+.stub::before,
+.stub::after {
+  content: "";
+  position: absolute;
+  top: -0.55rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--desk);
+}
+
+.stub::before {
+  left: -0.55rem;
+}
+
+.stub::after {
+  right: -0.55rem;
+}
+
+.stub h3 {
+  font-size: var(--step-1);
+  font-weight: 750;
+}
+
+/* --- Status tags and notes ---------------------------------------------- */
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-size: var(--step--1);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.tag-ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.tag-bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+.tag-flag {
+  background: var(--flag);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.tag-plain {
+  color: var(--ink-2);
+}
+
+.note {
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--ink-3);
+  background: var(--desk);
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
+
+.note-bad {
+  border-color: var(--bad);
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+.note-ok {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+  color: var(--ink);
+}
+
+.empty {
+  margin-top: 2rem;
+  padding: 2.5rem 1.5rem;
+  border-top: 4px solid var(--ink);
+}
+
+.empty h2 {
+  font-size: var(--step-2);
+  font-weight: 750;
+}
+
+.empty p {
+  max-width: 60ch;
+  margin-top: 0.5rem;
+  color: var(--ink-2);
+}
+
+.empty .btn {
+  margin-top: 1.25rem;
+}
+
+code {
+  padding: 0.1em 0.35em;
+  border-radius: 3px;
+  background: var(--desk);
+  font-family: var(--mono);
+  font-size: 0.88em;
+}
+
+/* --- Tally -------------------------------------------------------------- */
+
+.tally li {
+  padding: 0.7rem 0;
+}
+
+.tally li + li {
+  border-top: 1px solid var(--rule-soft);
+}
+
+.tally .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: baseline;
+}
+
+.tally .name {
+  font-weight: 650;
+}
+
+.tally .count {
+  font-family: var(--mono);
+  font-size: var(--step--1);
+  white-space: nowrap;
+}
+
+.tally .track {
+  height: 0.5rem;
+  margin-top: 0.4rem;
+  background: var(--rule-soft);
+}
+
+.tally .fill {
+  height: 100%;
+  min-width: 2px;
+  background: var(--ink);
+  transition: width 0.4s ease;
+}
+
+.tally .fill[data-zero] {
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tally .fill {
+    transition: none;
+  }
+}
+
+/* --- Private / public ledger ------------------------------------------- */
+
+.disclosure h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.disclosure li {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--rule-soft);
+  font-size: var(--step--1);
+}
+
+.disclosure li > span:first-child {
+  display: block;
+  color: var(--ink-2);
+}
+
+.disclosure .value {
+  display: block;
+  margin-top: 0.1rem;
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.disclosure .value.pending {
+  color: var(--ink-3);
+  font-family: var(--sans);
+}
+
+.disclosure .value.plain {
+  font-family: var(--sans);
+}
+
+/* --- Tables ------------------------------------------------------------- */
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--step--1);
+}
+
+.table th,
+.table td {
+  padding: 0.55rem 1.25rem;
+  text-align: left;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+
+.table th {
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.table td {
+  border-bottom: 1px solid var(--rule-soft);
+}
+
+.table tr:last-child td {
+  border-bottom: 0;
+}
+
+.table .num {
+  text-align: right;
+}
+
+.table td.num {
+  font-family: var(--mono);
+}
+
+.table .wrap-ok {
+  white-space: normal;
+}
+
+/* --- Admin form bits ---------------------------------------------------- */
+
+.candidate-rows li {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.archive-item + .archive-item {
+  border-top: 1px solid var(--rule-soft);
+}
+
+.archive-item header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: baseline;
+  margin-bottom: 0.5rem;
+}
+
+/* --- Toasts ------------------------------------------------------------- */
+
+.toasts {
+  position: fixed;
+  left: var(--gutter);
+  bottom: 1.25rem;
+  z-index: 50;
+  display: grid;
+  gap: 0.5rem;
+  width: min(26rem, 100% - 2 * var(--gutter));
+}
+
+.toast {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--ink);
+  border-left-width: 6px;
+  border-radius: 3px;
+  background: var(--paper);
+  box-shadow: 4px 4px 0 rgba(21, 24, 28, 0.12);
+  font-size: var(--step--1);
+}
+
+.toast[data-kind="error"] {
+  border-color: var(--bad);
+}
+
+.toast[data-kind="success"] {
+  border-color: var(--ok);
+}
+
+/* --- Explainer page ----------------------------------------------------- */
+
+.article {
+  padding-block: 2.5rem 4rem;
+}
+
+.article h1 {
+  max-width: 22ch;
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  font-weight: 780;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+
+.article .lede {
+  max-width: 62ch;
+  margin-top: 1rem;
+  color: var(--ink-2);
+  font-size: var(--step-1);
+}
+
+.article section {
+  margin-top: 3rem;
+}
+
+.article h2 {
+  margin-bottom: 0.75rem;
+  font-size: var(--step-2);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+.article .prose li {
+  position: relative;
+  margin-top: 0.5rem;
+  padding-left: 1.25rem;
+}
+
+.article .prose li::before {
+  content: "";
+  position: absolute;
+  left: 0.1rem;
+  top: 0.62em;
+  width: 0.6rem;
+  height: 0.38rem;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.diagram {
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  overflow-x: auto;
+}
+
+.diagram svg {
+  display: block;
+  min-width: 44rem;
+  width: 100%;
+  height: auto;
+  font-family: var(--sans);
+}
+
+.listing {
+  margin-top: 1rem;
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--ink);
+  background: var(--paper);
+  font-family: var(--mono);
+  font-size: var(--step--1);
+  line-height: 1.65;
+}
+
+.listing .c {
+  color: var(--ink-3);
+}
+
+.footer {
+  padding: 1.5rem 0 2.5rem;
+  border-top: 1px solid var(--rule);
+  color: var(--ink-3);
+  font-size: var(--step--1);
+}

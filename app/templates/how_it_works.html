@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}How it works{% endblock %}
+
+{% block content %}
+<article class="wrap article">
+  <h1>A ballot that proves it is allowed to be counted, and nothing else</h1>
+  <p class="lede">A public blockchain is a good ballot box and a bad voting booth: everyone can check the count, and everyone can see who sent what. This project keeps the first property and removes the second with a zero-knowledge proof of membership.</p>
+
+  <section>
+    <h2>The problem with voting from a wallet</h2>
+    <div class="prose">
+      <p>The obvious on-chain election is a contract with <code>vote(candidate)</code> and a <code>hasVoted[msg.sender]</code> map. It stops double voting, and it publishes every voter's choice next to their address forever.</p>
+      <p>What an election needs is to check three things about a ballot without learning who cast it: the voter is on the roll, they have not voted before, and the ballot was not altered on the way in.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>The protocol</h2>
+    <div class="prose">
+      <p>Each election is one contract that moves through three phases. The voter's wallet is used once, to register. The ballot itself is sent by someone else.</p>
+    </div>
+
+    <figure class="sheet diagram">
+      <svg viewBox="0 0 860 470" role="img" aria-labelledby="flow-title flow-desc">
+        <title id="flow-title">Message flow between the voter's browser, the relayer, and the election contract</title>
+        <desc id="flow-desc">During registration the browser sends a commitment from the voter's wallet to the contract. During voting the browser builds a proof locally and gives it to the relayer, which submits it to the contract. The contract verifies the proof, records the nullifier, and counts the vote.</desc>
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 10 5 0 10z" fill="#15181c"/>
+          </marker>
+        </defs>
+
+        <!-- Lanes -->
+        <g font-size="15" font-weight="700" fill="#15181c">
+          <rect x="20" y="16" width="220" height="40" fill="#e4e7eb"/>
+          <rect x="20" y="16" width="220" height="4" fill="#15181c"/>
+          <text x="130" y="43" text-anchor="middle">Voter's browser</text>
+          <rect x="320" y="16" width="220" height="40" fill="#e4e7eb"/>
+          <rect x="320" y="16" width="220" height="4" fill="#15181c"/>
+          <text x="430" y="43" text-anchor="middle">Relayer</text>
+          <rect x="620" y="16" width="220" height="40" fill="#e4e7eb"/>
+          <rect x="620" y="16" width="220" height="4" fill="#15181c"/>
+          <text x="730" y="43" text-anchor="middle">Election contract</text>
+        </g>
+        <g stroke="#c3c8cf" stroke-width="1.5">
+          <line x1="130" y1="56" x2="130" y2="456"/>
+          <line x1="430" y1="56" x2="430" y2="456"/>
+          <line x1="730" y1="56" x2="730" y2="456"/>
+        </g>
+
+        <!-- Phase labels -->
+        <g font-size="13" font-weight="700" fill="#454d57">
+          <text x="20" y="84">Registration</text>
+          <text x="20" y="232">Voting</text>
+        </g>
+        <line x1="20" y1="212" x2="840" y2="212" stroke="#6d7580" stroke-width="1.5" stroke-dasharray="6 5"/>
+
+        <g font-size="13" fill="#15181c">
+          <!-- Registration -->
+          <rect x="34" y="96" width="192" height="46" fill="#fff" stroke="#15181c" stroke-width="1.5"/>
+          <text x="130" y="115" text-anchor="middle">pick random secret s</text>
+          <text x="130" y="133" text-anchor="middle">C = Poseidon(s)</text>
+
+          <line x1="130" y1="162" x2="722" y2="162" stroke="#15181c" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="300" y="149" width="260" height="26" fill="#fff"/>
+          <text x="430" y="167" text-anchor="middle">register(C), from the voter's wallet</text>
+          <rect x="634" y="180" width="192" height="26" fill="#fff" stroke="#15181c" stroke-width="1.5"/>
+          <text x="730" y="198" text-anchor="middle">insert C into Merkle tree</text>
+
+          <!-- Voting -->
+          <rect x="34" y="244" width="192" height="82" fill="#fff" stroke="#15181c" stroke-width="1.5"/>
+          <text x="130" y="263" text-anchor="middle">rebuild tree from the roll</text>
+          <text x="130" y="281" text-anchor="middle">N = Poseidon(s, electionId)</text>
+          <text x="130" y="299" text-anchor="middle">prove: C in tree, N matches,</text>
+          <text x="130" y="317" text-anchor="middle">vote v bound to the proof</text>
+
+          <line x1="130" y1="350" x2="422" y2="350" stroke="#15181c" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="222" y="337" width="116" height="26" fill="#fff"/>
+          <text x="280" y="355" text-anchor="middle">v, N, proof</text>
+
+          <line x1="430" y1="384" x2="722" y2="384" stroke="#15181c" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="490" y="371" width="180" height="26" fill="#fff"/>
+          <text x="580" y="389" text-anchor="middle">castVote(v, N, proof)</text>
+
+          <rect x="634" y="404" width="192" height="50" fill="#ffd84a" stroke="#15181c" stroke-width="1.5"/>
+          <text x="730" y="424" text-anchor="middle">verify proof against root</text>
+          <text x="730" y="442" text-anchor="middle">reject if N seen, else count v</text>
+        </g>
+      </svg>
+    </figure>
+
+    <div class="prose" style="margin-top: 1.25rem">
+      <ul>
+        <li><strong>Registration.</strong> The voter's browser picks a random secret <code>s</code> and publishes only its hash, the commitment <code>C = Poseidon(s)</code>, in a transaction from a wallet on the eligibility list. The contract appends <code>C</code> to a Merkle tree. The roll of who registered is public, as it is in an ordinary election.</li>
+        <li><strong>Voting.</strong> The election office closes registration, which freezes the tree's root. To vote, the browser proves in zero knowledge that it knows a secret whose commitment is somewhere in that tree, and publishes a nullifier <code>N = Poseidon(s, electionId)</code> with the chosen candidate.</li>
+        <li><strong>Counting.</strong> The contract checks the proof against its own root and election ID, refuses a nullifier it has seen before, and increments the tally. The choice is public. Which of the registered voters made it is not.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>What the proof says</h2>
+    <div class="prose">
+      <p>The circuit is the precise statement being proven. Its private inputs never leave the browser; the verifier sees only the four public signals.</p>
+    </div>
+    <pre class="listing"><span class="c">// private: known only to the voter</span>
+secret, pathElements[10], pathIndices[10]
+
+<span class="c">// public: checked by the contract against its own state</span>
+root, nullifierHash, electionId, vote
+
+<span class="c">// constraints</span>
+leaf          = Poseidon(secret)
+root          = MerkleRoot(leaf, pathElements, pathIndices)   <span class="c">// "I am on the roll"</span>
+nullifierHash = Poseidon(secret, electionId)                  <span class="c">// "this is my one ballot here"</span>
+vote * vote   = voteSquared                                   <span class="c">// ties the choice to the proof</span></pre>
+    <div class="prose" style="margin-top: 1rem">
+      <ul>
+        <li><strong>Eligibility</strong> comes from the Merkle path: only someone who knows a secret behind one of the registered commitments can produce a path that hashes to the contract's root.</li>
+        <li><strong>One ballot per voter</strong> comes from the nullifier. It is a deterministic function of the secret and the election, so the same key always produces the same nullifier here, and the contract rejects a repeat. Without the secret it cannot be matched to a commitment.</li>
+        <li><strong>Integrity</strong> comes from making the vote a public input. A relayer, or anyone watching the mempool, cannot swap the candidate: the proof no longer verifies.</li>
+        <li><strong>No replay</strong> comes from the election ID, derived from the chain ID and the contract's address. A proof for this election is useless in another.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Why a relayer</h2>
+    <div class="prose">
+      <p>A perfect proof is wasted if the voter then sends it from the wallet they registered with: the transaction's sender would identify them. So the browser hands the proof to a relayer, which pays the gas and submits it. The contract does not care who calls <code>castVote</code>, only that the proof is valid.</p>
+      <p>The relayer learns the ballot a few seconds before everyone else and can see the network address it came from. It can refuse to forward a ballot, in which case the voter can submit the same proof from any other account. It cannot change or forge one.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>What this does not do</h2>
+    <div class="prose">
+      <p>The scheme gives anonymity, not full ballot secrecy, and a demo is not an election system. The limits are worth stating plainly.</p>
+      <ul>
+        <li><strong>The tally is live and choices are public.</strong> Hiding the running count needs encrypted ballots with a threshold key or a commit and reveal round.</li>
+        <li><strong>Nothing stops a voter proving how they voted.</strong> Showing someone the secret reveals the nullifier, and so the ballot. Resisting vote buying needs a design such as MACI.</li>
+        <li><strong>The eligibility list is trusted.</strong> The election office decides which addresses may register. It cannot vote on their behalf or link ballots, but it could list addresses it controls.</li>
+        <li><strong>The trusted setup here is a local, single-party one.</strong> Whoever ran it could forge proofs. A real deployment needs a multi-party ceremony.</li>
+        <li><strong>The anonymity set is the roll.</strong> With three registered voters, a unanimous result tells you how everyone voted.</li>
+        <li><strong>Voting keys sit in browser storage, and the admin page has no login.</strong> Both are fine on localhost and wrong anywhere else.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Built with</h2>
+    <div class="prose">
+      <p>Circom 2 for the circuit, snarkjs for the Groth16 setup and in-browser proving, Poseidon as the hash inside and outside the circuit, Solidity contracts compiled and tested with Hardhat, and a Flask server using web3.py as election office and relayer.</p>
+    </div>
+  </section>
+</article>
+{% endblock %}

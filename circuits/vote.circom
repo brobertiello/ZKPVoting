@@ -1,43 +1,58 @@
-pragma circom 2.0.0;
+pragma circom 2.1.0;
 
-include "circomlib/circuits/comparators.circom";
-include "circomlib/circuits/poseidon.circom";
+include "../node_modules/circomlib/circuits/poseidon.circom";
+include "./merkle.circom";
 
-template VoteVerification() {
-    // Private inputs
-    signal private input voterSecret;  // Voter's secret key
-    signal private input vote;         // The actual vote (0 or 1)
-    
-    // Public inputs
-    signal input nullifier;           // Public nullifier to prevent double voting
-    signal input commitment;          // Public commitment to the vote
-    
-    // Intermediate signals
-    signal intermediate[2];
-    
-    // Hash the voter's secret key
-    component poseidon = Poseidon(1);
-    poseidon.inputs[0] <== voterSecret;
-    intermediate[0] <== poseidon.out;
-    
-    // Hash the vote
-    component voteHash = Poseidon(1);
-    voteHash.inputs[0] <== vote;
-    intermediate[1] <== voteHash.out;
-    
-    // Combine hashes to create commitment
-    component finalHash = Poseidon(2);
-    finalHash.inputs[0] <== intermediate[0];
-    finalHash.inputs[1] <== intermediate[1];
-    
-    // Verify the commitment matches
-    finalHash.out === commitment;
-    
-    // Verify vote is binary (0 or 1)
-    component isBinary = LessThan(32);
-    isBinary.in[0] <== vote;
-    isBinary.in[1] <== 2;
-    isBinary.out === 1;
+// Statement proved:
+//   "I know a secret whose commitment Poseidon(secret) is a leaf of the tree
+//    with this root, and nullifierHash = Poseidon(secret, electionId)."
+//
+// The root and nullifier are outputs, so the circuit computes them and the
+// verifier learns nothing else about the secret or the leaf's position.
+// Public signal order (outputs first, then public inputs):
+//   [root, nullifierHash, electionId, vote]
+template Vote(depth) {
+    signal input secret;
+    signal input pathElements[depth];
+    signal input pathIndices[depth];
+
+    signal input electionId;
+    signal input vote;
+
+    signal output root;
+    signal output nullifierHash;
+
+    // Membership. The contract compares the resulting root with its own, so a
+    // proof is only useful if this leaf was really registered.
+    component commitment = Poseidon(1);
+    commitment.inputs[0] <== secret;
+
+    component tree = MerkleRoot(depth);
+    tree.leaf <== commitment.out;
+    for (var i = 0; i < depth; i++) {
+        tree.pathElements[i] <== pathElements[i];
+        tree.pathIndices[i] <== pathIndices[i];
+    }
+    root <== tree.root;
+
+    // One vote per identity. The nullifier is a deterministic function of the
+    // secret, so voting twice repeats it, but it cannot be linked back to the
+    // commitment without knowing the secret. Hashing in electionId gives the
+    // same identity an unrelated nullifier in every election.
+    component nullifier = Poseidon(2);
+    nullifier.inputs[0] <== secret;
+    nullifier.inputs[1] <== electionId;
+    nullifierHash <== nullifier.out;
+
+    // The choice plays no part in the statement above, but it must still be
+    // bound to the proof. In plain Groth16, a public input that appears in no
+    // constraint has no effect on verification, so a relayer could swap the
+    // candidate and the proof would still pass. snarkjs guards against this by
+    // adding a constraint per public signal during setup, but the circuit should
+    // be sound without relying on that. Squaring is a cheap constraint that the
+    // optimizer cannot remove.
+    signal voteSquare;
+    voteSquare <== vote * vote;
 }
 
-component main = VoteVerification(); 
+component main {public [electionId, vote]} = Vote(10);

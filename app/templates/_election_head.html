@@ -1,0 +1,22 @@
+<section class="sheet empty" id="notice" hidden></section>
+
+<header class="election-head" id="election-head" hidden>
+  <h1 data-el="title"></h1>
+  <dl class="facts">
+    <div><dt>Contract</dt><dd class="mono" data-el="address"></dd></div>
+    <div><dt>Registered voters</dt><dd data-el="registered"></dd></div>
+    <div><dt>Ballots cast</dt><dd data-el="votes"></dd></div>
+    <div><dt>Voter roll root</dt><dd class="mono" data-el="root"></dd></div>
+  </dl>
+  <ol class="phases">
+    <li data-phase="registration">
+      <div><strong>Registration</strong><span>Voters put a commitment on the roll</span></div>
+    </li>
+    <li data-phase="voting">
+      <div><strong>Voting</strong><span>Ballots arrive with a proof, not an address</span></div>
+    </li>
+    <li data-phase="ended">
+      <div><strong>Closed</strong><span>The tally is final</span></div>
+    </li>
+  </ol>
+</header>
