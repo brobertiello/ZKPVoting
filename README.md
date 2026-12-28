@@ -44,7 +44,7 @@ scripts/      circuit build, artifact export, and a command-line demo
 app/          Flask server (election office and relayer) and the web interface
   static/zk/      compiled circuit and proving key, loaded by the browser
   static/vendor/  snarkjs, ethers and Poseidon as plain script files
-docs/         architecture, the claims audit, screenshots
+docs/         architecture, screenshots
 ```
 
 ## Running it
@@ -146,7 +146,7 @@ Each of these is discussed in
 
 The first version was submitted in May 2025. In December 2026 the circuit,
 contracts, server and interface were rewritten, with tests that generate and
-check real proofs. The changes are recorded in [docs/AUDIT.md](docs/AUDIT.md).
+check real proofs.
 The original submission remains in the git history, and its report is kept at
 [docs/archive/FinalProjectReport-2025.pdf](docs/archive/FinalProjectReport-2025.pdf).
 The [original demo video](https://www.youtube.com/watch?v=C0251_z7eds) shows
