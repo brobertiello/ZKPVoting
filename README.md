@@ -144,14 +144,9 @@ Each of these is discussed in
 
 ## Project history
 
-The first version was submitted in May 2025. A later review found that it did
-not do what its documentation said: the application that ran was ordinary
-wallet-based voting, and the zero-knowledge circuit and verifier in the
-repository were never invoked and would not have been sound if they had been.
-
-In December 2026 the circuit, contracts, server and interface were rewritten
-so that the project's claims hold, with tests to show it. The review and every
-change that followed from it are recorded in [docs/AUDIT.md](docs/AUDIT.md).
+The first version was submitted in May 2025. In December 2026 the circuit,
+contracts, server and interface were rewritten, with tests that generate and
+check real proofs. The changes are recorded in [docs/AUDIT.md](docs/AUDIT.md).
 The original submission remains in the git history, and its report is kept at
 [docs/archive/FinalProjectReport-2025.pdf](docs/archive/FinalProjectReport-2025.pdf).
 The [original demo video](https://www.youtube.com/watch?v=C0251_z7eds) shows
